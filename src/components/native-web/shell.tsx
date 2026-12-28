@@ -17,6 +17,7 @@ export const appTabs = [
 ];
 const secondaryTitles: Record<string, string> = {
   settings: "Settings & promo codes",
+  profile: "Your student profile",
   upload: "Share a material",
   materials: "My uploads",
   wallet: "Gift card cashout",
