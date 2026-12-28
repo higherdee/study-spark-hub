@@ -3680,6 +3680,13 @@ select:focus-visible {
   transform: scale(0.98);
 }
 @media (max-width: 699px) {
+  .app-battle-dialog,
+  .app-battle-arena-dialog,
+  .app-peer-attach-sheet,
+  .native-membership-panel {
+    box-sizing: border-box !important;
+    translate: none !important;
+  }
   .app-peer-active-header {
     gap: 8px;
     padding-inline: 10px;
