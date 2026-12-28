@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 22706)
+Total output lines: 2309
+
 import { useState, useRef, useEffect, useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +10,6 @@ import {
   Send,
   Plus,
   Search,
-  Paperclip,
   GraduationCap,
   FileText,
   ExternalLink,
@@ -39,6 +41,7 @@ import {
   ShieldAlert,
   Swords,
   Camera,
+  Mic,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
@@ -219,6 +222,9 @@ export function CommunityPage() {
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const chatFileInputRef = useRef<HTMLInputElement>(null);
   const chatCameraInputRef = useRef<HTMLInputElement>(null);
+  const voiceRecorderRef = useRef<MediaRecorder | null>(null);
+  const voiceStreamRef = useRef<MediaStream | null>(null);
+  const voiceChunksRef = useRef<Blob[]>([]);
 
   // Navigation & View States
   const [activeChat, setActiveChat] = useState<ActiveChat | null>(null);
@@ -233,6 +239,8 @@ export function CommunityPage() {
     bytes: number;
   } | null>(null);
   const [isUploadingChatAttachment, setIsUploadingChatAttachment] = useState(false);
+  const [isRecordingVoiceNote, setIsRecordingVoiceNote] = useState(false);
+  const [voiceRecordingSeconds, setVoiceRecordingSeconds] = useState(0);
   const [materialSearch, setMaterialSearch] = useState("");
 
   // Telegram Features: Reply & Edit States
@@ -639,6 +647,25 @@ export function CommunityPage() {
     setEditingMessage(null);
   }, [activeChat?.id]);
 
+  useEffect(() => {
+    if (!isRecordingVoiceNote) return;
+    const timer = window.setInterval(() => {
+      setVoiceRecordingSeconds((seconds) => {
+        if (seconds >= 119) {
+          voiceRecorderRef.current?.stop();
+          return 120;
+        }
+        return seconds + 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isRecordingVoiceNote]);
+
+  useEffect(() => () => {
+    voiceRecorderRef.current?.stop();
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
   // Send or Edit Message in Active Chat
   async function handleSendMessage(e?: React.FormEvent) {
     e?.preventDefault();
@@ -840,716 +867,42 @@ export function CommunityPage() {
     }
   }
 
-  // Create Study Group
-  async function handleCreateGroup(e: React.FormEvent) {
-    e.preventDefault();
-    if (!user || !newGroupName.trim()) {
-      toast.error("Please enter a group name");
+  async function startVoiceNoteRecording() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast.error("Voice notes are not supported by this browser.");
       return;
     }
-
     try {
-      const created = await createStudyGroupServerFn({
-        data: {
-          name: newGroupName.trim(),
-          description: newGroupDesc.trim() || undefined,
-          course_code: newGroupCourse.trim() || undefined,
-          userId: user.id,
-        },
-      });
-
-      await refetchGroups();
-      setIsCreateGroupOpen(false);
-      setNewGroupName("");
-      setNewGroupDesc("");
-      setNewGroupCourse("");
-
-      setActiveChat({
-        type: "group",
-        id: created.id,
-        title: created.name,
-        subtitle: "1 member",
-        memberCount: 1,
-      });
-
-      toast.success(`Group "${created.name}" created!`);
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to create group");
-    }
-  }
-
-  // Handle scanned student QR Code
-  async function handleScanPeer(scannedUsername: string) {
-    setIsScannerOpen(false);
-    if (!user) {
-      toast.error("Please sign in to connect with peers.");
-      return;
-    }
-    if (scannedUsername.toLowerCase() === profile?.username?.toLowerCase()) {
-      toast.info("That's your own SyllaID QR code!");
-      return;
-    }
-
-    try {
-      const peers = await searchPeersServerFn({
-        data: { query: scannedUsername, currentUserId: user.id },
-      });
-      const peer = peers.find(
-        (p: any) => p.username?.toLowerCase() === scannedUsername.toLowerCase(),
-      );
-
-      if (!peer) {
-        toast.error(`Student @${scannedUsername} could not be found.`);
-        return;
-      }
-
-      const conv = await getOrCreatePeerConversationServerFn({
-        data: { user1Id: user.id, user2Id: peer.id },
-      });
-
-      await queryClient.invalidateQueries({ queryKey: ["student-conversations"] });
-
-      setActiveChat({
-        type: "peer",
-        id: conv.id,
-        title: `@${peer.username || "student"}`,
-        subtitle: `@${peer.username}`,
-        avatarUrl: peer.avatar_url,
-        peerId: peer.id,
-      });
-      toast.success(`Connected with @${peer.username}!`);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      voiceStreamRef.current = stream;
+      voiceRecorderRef.current = recorder;
+      voiceChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) voiceChunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        voiceStreamRef.current = null;
+        voiceRecorderRef.current = null;
+        if (voiceChunksRef.current.length) {
+          const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+          void uploadChatAttachment(new File([blob], "Voice note.webm", { type: blob.type }));
+        }
+        voiceChunksRef.current = [];
+        setIsRecordingVoiceNote(false);
+      };
+      recorder.start();
+      setVoiceRecordingSeconds(0);
+      setIsRecordingVoiceNote(true);
     } catch {
-      toast.error("Could not start conversation with scanned student.");
+      toast.error("Allow microphone access to record a voice note.");
     }
   }
 
-  // Filter conversations & study groups based on search & tabs
-  const filteredPeers = useMemo(() => {
-    return directConversations
-      .filter((c: any) => {
-        if (blockedPeerIds.includes(c.peer.id)) return false;
-        const matchesSearch = c.peer.username.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesSearch;
-      })
-      .sort((a: any, b: any) => {
-        const aPinned = pinnedChatIds.includes(a.id);
-        const bPinned = pinnedChatIds.includes(b.id);
-        if (aPinned && !bPinned) return -1;
-        if (!aPinned && bPinned) return 1;
-        return 0;
-      });
-  }, [directConversations, searchQuery, blockedPeerIds, pinnedChatIds]);
-
-  const filteredGroups = useMemo(() => {
-    return studyGroups
-      .filter((g: any) => {
-        const matchesSearch =
-          g.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (g.course_code && g.course_code.toLowerCase().includes(searchQuery.toLowerCase()));
-        return matchesSearch;
-      })
-      .sort((a: any, b: any) => {
-        const aPinned = pinnedChatIds.includes(a.id);
-        const bPinned = pinnedChatIds.includes(b.id);
-        if (aPinned && !bPinned) return -1;
-        if (!aPinned && bPinned) return 1;
-        return 0;
-      });
-  }, [studyGroups, searchQuery, pinnedChatIds]);
-
-  // Touch Swipe Handlers for Swipe-to-Reply
-  function handleTouchStart(e: React.TouchEvent) {
-    const touch = e.touches[0];
-    if (touch) {
-      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-    }
-  }
-
-  function handleTouchEnd(e: React.TouchEvent, msg: any) {
-    if (!touchStartRef.current) return;
-    const touch = e.changedTouches[0];
-    if (touch) {
-      const deltaX = touch.clientX - touchStartRef.current.x;
-      const deltaY = Math.abs(touch.clientY - touchStartRef.current.y);
-
-      // Horizontal swipe > 40px and not a vertical scroll
-      if (Math.abs(deltaX) > 40 && deltaY < 30) {
-        if (typeof navigator !== "undefined" && navigator.vibrate) {
-          navigator.vibrate(12);
-        }
-        setReplyingToMessage(msg);
-        if (composerTextareaRef.current) {
-          composerTextareaRef.current.focus();
-        }
-      }
-    }
-    touchStartRef.current = null;
-  }
-
-  return (
-    <div
-      data-chat-active={Boolean(activeChat)}
-      className="native-peers-page app-peer-workspace flex min-h-0 h-full max-h-full flex-1 w-full max-w-[1440px] mx-auto overflow-hidden rounded-none sm:rounded-3xl border-y sm:border border-border/80 bg-card shadow-lg font-sans relative"
-    >
-      <input
-        ref={chatFileInputRef}
-        type="file"
-        accept="application/pdf,image/*"
-        className="hidden"
-        onChange={(event) => void uploadChatAttachment(event.currentTarget.files?.[0])}
-      />
-      <input
-        ref={chatCameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(event) => void uploadChatAttachment(event.currentTarget.files?.[0])}
-      />
-      {/* ========================================================================= */}
-      {/* LEFT SIDEBAR: Conversations List (Telegram Style) */}
-      {/* ========================================================================= */}
-      <div
-        className={cn(
-          "w-full md:w-[22rem] lg:w-[25rem] flex flex-col border-r border-border/70 bg-secondary/15 shrink-0 transition-all min-h-0 h-full max-h-full overflow-hidden",
-          activeChat ? "hidden md:flex" : "flex",
-        )}
-      >
-        <div className="native-peers-index-scroll">
-          <header className="app-peer-toolbar">
-            <h1>Your people</h1>
-            <button
-              type="button"
-              className="native-icon-button"
-              aria-label="New conversation"
-              onClick={() => setIsNewDirectChatOpen(true)}
-            >
-              <MessageSquare />
-            </button>
-            <button
-              type="button"
-              className="native-icon-button"
-              aria-label="Create study group"
-              onClick={() => setIsCreateGroupOpen(true)}
-            >
-              <Users />
-            </button>
-          </header>
-          <section className="app-peer-intro">
-            <div className="app-peer-qr">
-              <button type="button" onClick={() => setIsQrModalOpen(true)}>
-                <QrCode />
-                My QR code
-              </button>
-              <button type="button" onClick={() => setIsScannerOpen(true)}>
-                <ScanLine />
-                Scan a peer
-              </button>
-            </div>
-            <h2>A good question starts a conversation.</h2>
-            <p>Search a student’s @username to start a chat, or find a course group below.</p>
-            <label className="native-search">
-              <Search />
-              <input
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPeerSearchQuery(e.target.value);
-                }}
-                placeholder="Search @username or group"
-                aria-label="Search peers and groups"
-              />
-            </label>
-            <div className="app-peer-sections">
-              <button
-                type="button"
-                aria-pressed={chatTab !== "groups"}
-                onClick={() => setChatTab("direct")}
-              >
-                <MessageSquare />
-                Messages
-              </button>
-              <button
-                type="button"
-                aria-pressed={chatTab === "groups"}
-                onClick={() => setChatTab("groups")}
-              >
-                <Users />
-                Study groups
-              </button>
-            </div>
-          </section>
-          {searchQuery.trim() && chatTab !== "groups" && (
-            <section className="app-peer-search-results" aria-label="Find a peer">
-              {isSearchingPeers ? (
-                <p role="status">Searching usernames…</p>
-              ) : (
-                searchedPeers.map((peer: any) => (
-                  <button type="button" key={peer.id} onClick={() => startDirectChatWithPeer(peer)}>
-                    <span>
-                      <strong>@{peer.username || "student"}</strong>
-                      <small>{peer.course || "Syllaboss student"}</small>
-                    </span>
-                    <MessageSquare />
-                  </button>
-                ))
-              )}
-            </section>
-          )}
-          {/* Conversations List with Long-press Menu */}
-          <div className="native-conversation-list app-peer-cards">
-            {(chatTab === "groups" ? groupsLoading : inboxLoading) && (
-              <p className="app-peer-empty" role="status">
-                Loading your {chatTab === "groups" ? "study groups" : "conversations"}…
-              </p>
-            )}
-            {(chatTab === "groups" ? groupsError : inboxError) && (
-              <div role="alert" className="app-peer-empty">
-                <p>Your {chatTab === "groups" ? "groups" : "messages"} could not load.</p>
-                <button
-                  type="button"
-                  className="native-text-button"
-                  onClick={() =>
-                    void (chatTab === "groups" ? refetchGroups() : refetchConversations())
-                  }
-                >
-                  Try again
-                </button>
-              </div>
-            )}
-            {!(chatTab === "groups" ? groupsLoading || groupsError : inboxLoading || inboxError) &&
-              !searchQuery.trim() &&
-              ((chatTab === "groups" && !filteredGroups.length) ||
-                (chatTab !== "groups" && !filteredPeers.length)) && (
-                <p className="app-peer-empty">
-                  {chatTab === "groups"
-                    ? "Create a study group to bring your coursemates together."
-                    : "Your conversations will appear here. Search a username to say hello."}
-                </p>
-              )}
-            {/* Direct Peer Conversations */}
-            {(chatTab === "all" || chatTab === "direct") &&
-              filteredPeers.map((c: any) => {
-                const isSelected = activeChat?.id === c.id;
-                const isPinned = pinnedChatIds.includes(c.id);
-
-                return (
-                  <div
-                    key={c.id}
-                    onClick={() => {
-                      setActiveChat({
-                        type: "peer",
-                        id: c.id,
-                        title: `@${c.peer.username || "student"}`,
-                        subtitle: `@${c.peer.username}`,
-                        avatarUrl: c.peer.avatar_url,
-                        peerId: c.peer.id,
-                      });
-                      if (c.unread_count > 0 && user?.id) {
-                        markDirectMessagesReadServerFn({
-                          data: {
-                            conversationId: c.id,
-                            readerUserId: user.id,
-                          },
-                        })
-                          .then(() => refetchConversations())
-                          .catch(() => {});
-                      }
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setChatForContextMenu({ ...c, type: "peer" });
-                    }}
-                    className={cn(
-                      "flex items-center gap-3 p-3 cursor-pointer select-none transition-colors relative hover:bg-secondary/40",
-                      isSelected && "bg-secondary/70 font-semibold",
-                    )}
-                  >
-                    <Avatar className="size-10 shrink-0">
-                      <AvatarImage src={c.peer.avatar_url || ""} />
-                      <AvatarFallback className="bg-brand text-white font-bold text-xs">
-                        {c.peer.full_name?.charAt(0) || "P"}
-                      </AvatarFallback>
-                    </Avatar>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-bold text-xs text-foreground truncate">
-                          @{c.peer.username || "student"}
-                        </span>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {isPinned && <Pin className="size-3 text-primary shrink-0 rotate-45" />}
-                          {c.unread_count > 0 && (
-                            <span className="size-4.5 min-w-4.5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold grid place-items-center shadow-xs">
-                              {c.unread_count > 9 ? "9+" : c.unread_count}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                        {peerMedia(c.last_message_text || "")?.text ||
-                          (peerMedia(c.last_message_text || "")
-                            ? "Attachment"
-                            : c.last_message_text) ||
-                          `@${c.peer.username}`}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-
-            {/* Study Groups */}
-            {(chatTab === "all" || chatTab === "groups") &&
-              filteredGroups.map((g: any) => {
-                const isSelected = activeChat?.id === g.id;
-                const isPinned = pinnedChatIds.includes(g.id);
-
-                return (
-                  <div
-                    key={g.id}
-                    onClick={() => {
-                      setActiveChat({
-                        type: "group",
-                        id: g.id,
-                        title: g.name,
-                        subtitle: `${g.member_count} members`,
-                        memberCount: g.member_count,
-                      });
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setChatForContextMenu({ ...g, type: "group" });
-                    }}
-                    className={cn(
-                      "flex items-center gap-3 p-3 cursor-pointer select-none transition-colors relative hover:bg-secondary/40",
-                      isSelected && "bg-secondary/70 font-semibold",
-                    )}
-                  >
-                    <div className="size-10 rounded-full bg-brand/10 text-brand grid place-items-center font-bold text-xs shrink-0">
-                      <Users className="size-5" />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-bold text-xs text-foreground truncate">{g.name}</span>
-                        {isPinned && <Pin className="size-3 text-primary shrink-0 rotate-45" />}
-                      </div>
-                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                        {g.member_count} members {g.course_code ? `· ${g.course_code}` : ""}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* RIGHT SIDE: Active Conversation View (Telegram Style) */}
-      {/* ========================================================================= */}
-      <div
-        className={cn(
-          "flex-1 flex flex-col min-h-0 h-full max-h-full bg-background overflow-hidden relative",
-          !activeChat ? "hidden md:flex" : "flex",
-        )}
-      >
-        {activeChat ? (
-          <>
-            {/* Active Chat Header */}
-            <div className="app-peer-active-header p-3 border-b border-border/70 flex items-center justify-between gap-2 bg-card shrink-0 z-20">
-              <div className="app-peer-active-identity flex items-center gap-2.5 min-w-0">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setActiveChat(null)}
-                  className="size-8 rounded-full md:hidden text-muted-foreground"
-                >
-                  <ArrowLeft className="size-4" />
-                </Button>
-
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="app-peer-active-name font-bold text-xs sm:text-sm text-foreground truncate">
-                      {activeChat.title}
-                    </h3>
-                    {activeChat.type === "group" && (
-                      <span className="rounded-full bg-brand/10 text-brand text-[10px] font-bold px-2 py-0.2">
-                        Group
-                      </span>
-                    )}
-                  </div>
-                  <p className="app-peer-active-subtitle text-[11px] text-muted-foreground truncate">
-                    {activeChat.subtitle || "Active peer"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Header Actions */}
-              <div className="app-peer-active-actions flex items-center gap-1.5">
-                <Button
-                  size="sm"
-                  onClick={() => setIsHostBattleOpen(true)}
-                  aria-label={
-                    activeChat.type === "group" ? "Start a study battle" : "Challenge to 1v1 battle"
-                  }
-                  className="app-peer-action app-peer-action-battle h-8 gap-1.5 rounded-full bg-forest px-3 text-xs font-semibold text-white hover:bg-ink lift press shadow-xs"
-                >
-                  <Swords className="size-3.5 text-brass-soft" />
-                  <span>{activeChat.type === "group" ? "Battle" : "Challenge"}</span>
-                </Button>
-
-                {activeChat.type === "group" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsAddMemberOpen(true)}
-                    className="app-peer-action app-peer-action-member h-8 rounded-full text-xs font-semibold gap-1 border-primary/40 text-primary hover:bg-primary/10"
-                  >
-                    <UserPlus className="size-3.5" />
-                    <span>Add Member</span>
-                  </Button>
-                )}
-
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setIsAttachMaterialOpen(true)}
-                  aria-label="Attach material"
-                  className="app-peer-action app-peer-action-attach h-8 rounded-full text-xs font-semibold gap-1"
-                >
-                  <BookOpen className="size-3.5" />
-                  <span>Attach Material</span>
-                </Button>
-              </div>
-            </div>
-
-            {/* Chat Messages Stream */}
-            <div
-              ref={messagesScrollRef}
-              onScroll={(event) => {
-                const el = event.currentTarget;
-                setShowLatestMessage(el.scrollHeight - el.scrollTop - el.clientHeight > 100);
-              }}
-              className="app-peer-message-list flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth p-3.5 space-y-3 bg-secondary/10 [scrollbar-width:thin]"
-            >
-              {chatMessages.length === 0 ? (
-                <div className="py-16 text-center flex flex-col items-center">
-                  <div className="size-12 rounded-full bg-brand/10 text-brand grid place-items-center mb-2">
-                    <MessageSquare className="size-5" />
-                  </div>
-                  <h4 className="text-xs font-semibold text-foreground">Start of conversation</h4>
-                  <p className="text-[11px] text-muted-foreground max-w-xs mt-1">
-                    Send a message, attach documents, or tag <strong>@BossAI</strong> to get
-                    answers!
-                  </p>
-                </div>
-              ) : (
-                chatMessages.map((msg: any) => {
-                  const media = peerMedia(msg.content);
-                  const reply = peerReply(msg.content);
-                  const messageText = reply?.text ?? msg.content;
-                  const battleMatch =
-                    !media &&
-                    msg.content?.match(/\[(STUDY_BATTLE|BATTLE_RECEIPT):([a-zA-Z0-9-]+)\]/);
-                  if (battleMatch) {
-                    const battleId = battleMatch[2];
-                    return (
-                      <div key={msg.id} className="w-full flex justify-center my-2.5">
-                        <BattleLobbyCard
-                          battleId={battleId}
-                          groupId={activeChat.id}
-                          currentUserId={user?.id || ""}
-                          currentUserName={profile?.username ? `@${profile.username}` : "Student"}
-                          currentUserAvatar={profile?.avatar_url ?? null}
-                          onOpenArena={(bId, role) => {
-                            setActiveBattleIdForArena(bId);
-                            setBattleArenaRole(role);
-                          }}
-                          onRunItBack={() => {
-                            setIsHostBattleOpen(true);
-                          }}
-                        />
-                      </div>
-                    );
-                  }
-
-                  const isMe = msg.sender_id === user?.id || msg.user_id === user?.id;
-                  const senderDisplay = msg.sender_name || msg.user_name || "Scholar";
-                  const isBossAi = senderDisplay.includes("Boss AI") || msg.user_id === "system";
-
-                  return (
-                    <div
-                      key={msg.id}
-                      onTouchStart={handleTouchStart}
-                      onTouchEnd={(e) => handleTouchEnd(e, msg)}
-                      onTouchCancel={() => {
-                        touchStartRef.current = null;
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        setSelectedMessageForMenu(msg);
-                      }}
-                      className={cn(
-                        "app-peer-message-row flex flex-col max-w-[85%] sm:max-w-[72%] transition-all",
-                        isMe ? "ml-auto items-end" : "mr-auto items-start",
-                      )}
-                    >
-                      {/* Sender Tag */}
-                      {!isMe && (
-                        <span
-                          className={cn(
-                            "text-[10px] font-bold mb-0.5 px-1",
-                            isBossAi ? "text-brass" : "text-brand dark:text-brand",
-                          )}
-                        >
-                          {senderDisplay}
-                          {msg.sender_verified && (
-                            <span
-                              className="ml-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-primary"
-                              title="Verified Syllaboss administrator"
-                            >
-                              Verified admin
-                            </span>
-                          )}
-                        </span>
-                      )}
-
-                      {/* Message Bubble with Long-press & Swipe options */}
-                      <div
-                        className={cn(
-                          "app-peer-message-bubble rounded-2xl px-3.5 py-2 text-xs shadow-xs leading-relaxed space-y-1.5 relative",
-                          isMe
-                            ? "bg-primary text-primary-foreground rounded-br-xs"
-                            : isBossAi
-                              ? "bg-brass/10 border border-brass/30 text-foreground rounded-bl-xs"
-                              : "bg-card border border-border/80 text-foreground rounded-bl-xs",
-                        )}
-                      >
-                        {msg.material_id && (
-                          <div className="rounded-xl p-2 bg-black/10 flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="font-bold text-[11px] truncate">
-                                {msg.material_title || "Course Material"}
-                              </p>
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              asChild
-                              className="h-5 px-2 text-[10px] rounded-full"
-                            >
-                              <Link to="/dashboard/preview" search={{ id: msg.material_id }}>
-                                Open
-                              </Link>
-                            </Button>
-                          </div>
-                        )}
-
-                        {reply && (
-                          <blockquote className="mb-2 border-l-2 border-primary/60 pl-3 text-xs">
-                            <strong>{reply.sender}</strong>
-                            <p className="line-clamp-3 opacity-80">{reply.preview}</p>
-                          </blockquote>
-                        )}
-                        {media ? (
-                          <PeerMediaAttachment media={media} />
-                        ) : isBossAi ? (
-                          <AiMessageRenderer
-                            content={messageText}
-                            className="text-xs [&_p]:mb-1 [&_h1]:text-sm [&_h2]:text-xs [&_h3]:text-xs"
-                          />
-                        ) : (
-                          <AiMessageRenderer
-                            content={messageText}
-                            className="text-inherit [&_p]:text-inherit [&_p]:mb-1 [&_p]:whitespace-pre-wrap [&_.katex]:text-inherit"
-                          />
-                        )}
-
-                        <div
-                          className={cn(
-                            "flex items-center justify-end gap-1 text-[9px] pt-0.5 opacity-70",
-                            isMe ? "text-primary-foreground" : "text-muted-foreground",
-                          )}
-                        >
-                          <span>
-                            {new Date(msg.created_at).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                          {isMe &&
-                            (isDirect ? (
-                              <span>
-                                {msg.is_read
-                                  ? "Read"
-                                  : msg.receipt === "delivered"
-                                    ? "Delivered"
-                                    : "Sent"}
-                              </span>
-                            ) : (
-                              <CheckCheck className="size-3" />
-                            ))}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-              <div ref={messagesEndRef} />
-              {showLatestMessage && (
-                <button
-                  type="button"
-                  className="sticky bottom-2 ml-auto block rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground shadow-sm"
-                  onClick={() => {
-                    const el = messagesScrollRef.current;
-                    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-                  }}
-                >
-                  ↓ Latest messages
-                </button>
-              )}
-            </div>
-
-            {isDirect && (directRequest === "incoming" || directRequest === "outgoing") && (
-              <div className="app-peer-request-banner flex items-center justify-between gap-3 border-t border-border px-4 py-2 text-sm">
-                <span>
-                  {directRequest === "incoming"
-                    ? "Accept this message request to reply."
-                    : "Waiting for the recipient to accept your message."}
-                </span>
-                {directRequest === "incoming" && (
-                  <Button
-                    size="sm"
-                    onClick={async () => {
-                      const response = await fetch("/api/mobile", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          action: "direct-accept",
-                          conversationId: activeChat?.id,
-                        }),
-                      });
-                      if (response.ok) await refreshDirectRequest();
-                      else toast.error("Could not accept this request. Try again.");
-                    }}
-                  >
-                    Accept
-                  </Button>
-                )}
-              </div>
-            )}
-            {/* Telegram Feature: Replying Quote Banner */}
-            {replyingToMessage && (
-              <div className="px-3 py-1.5 bg-secondary/80 border-t border-border flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CornerUpLeft className="size-3.5 text-primary shrink-0" />
-                  <div className="min-w-0">
-                    <p className="font-bold text-[10px] text-primary truncate">
-                      Replying to {replyingToMessage.sender_name || "Scholar"}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground truncate">
-                      {replyingToMessage.content}
+  function stopVoiceNoteRecording(discard = false) {
+    if (discard) voiceChunksRef.current = [];
+    if (voiceReco…7706 tokens truncated…essage.content}
                     </p>
                   </div>
                 </div>
@@ -1674,7 +1027,7 @@ export function CommunityPage() {
                       }
                       className="size-7.5 rounded-full grid place-items-center text-muted-foreground hover:text-foreground hover:bg-secondary"
                     >
-                      <Paperclip className="size-4" />
+                      <Plus className="size-5" />
                     </button>
 
                     <button
@@ -1698,23 +1051,41 @@ export function CommunityPage() {
                   </div>
 
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={
-                        (!messageInput.trim() && !selectedMaterial && !chatAttachment) ||
-                        isUploadingChatAttachment ||
-                        (isDirect && (directRequest === "incoming" || directRequest === "outgoing"))
-                      }
-                      onClick={() => handleSendMessage()}
-                      className={cn(
-                        "size-7.5 rounded-full grid place-items-center transition-all",
-                        messageInput.trim() || selectedMaterial || chatAttachment
-                          ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                          : "text-muted-foreground opacity-40 cursor-not-allowed",
-                      )}
-                    >
-                      <Send className="size-3.5" />
-                    </button>
+                    {isMobile && !messageInput.trim() && !selectedMaterial && !chatAttachment ? (
+                      <button
+                        type="button"
+                        onClick={() => void startVoiceNoteRecording()}
+                        disabled={
+                          isRecordingVoiceNote ||
+                          isUploadingChatAttachment ||
+                          (isDirect && (directRequest === "incoming" || directRequest === "outgoing"))
+                        }
+                        aria-label="Record a voice note"
+                        title="Record a voice note"
+                        className="size-7.5 rounded-full grid place-items-center text-primary hover:bg-primary/10"
+                      >
+                        <Mic className="size-5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={
+                          (!messageInput.trim() && !selectedMaterial && !chatAttachment) ||
+                          isUploadingChatAttachment ||
+                          (isDirect && (directRequest === "incoming" || directRequest === "outgoing"))
+                        }
+                        onClick={() => handleSendMessage()}
+                        aria-label="Send message"
+                        className={cn(
+                          "size-7.5 rounded-full grid place-items-center transition-all",
+                          messageInput.trim() || selectedMaterial || chatAttachment
+                            ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                            : "text-muted-foreground opacity-40 cursor-not-allowed",
+                        )}
+                      >
+                        <Send className="size-5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2142,6 +1513,30 @@ export function CommunityPage() {
               Uploading your attachment…
             </p>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isRecordingVoiceNote}
+        onOpenChange={(open) => {
+          if (!open) stopVoiceNoteRecording(true);
+        }}
+      >
+        <DialogContent className="native-voice-note-dialog" showCloseButton={false}>
+          <div className="native-voice-note-mark"><Mic aria-hidden="true" /></div>
+          <DialogTitle className="font-display text-3xl font-normal">Recording your voice</DialogTitle>
+          <DialogDescription>Up to two minutes. Stop when you’re ready.</DialogDescription>
+          <p className="native-voice-note-time" aria-live="off">
+            {`${Math.floor(voiceRecordingSeconds / 60)}:${String(voiceRecordingSeconds % 60).padStart(2, "0")}`}
+          </p>
+          <div className="native-voice-note-actions">
+            <Button type="button" variant="ghost" onClick={() => stopVoiceNoteRecording(true)}>
+              Discard
+            </Button>
+            <Button type="button" onClick={() => stopVoiceNoteRecording(false)}>
+              Stop recording
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 
