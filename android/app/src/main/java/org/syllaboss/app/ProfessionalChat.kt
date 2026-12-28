@@ -38,6 +38,7 @@ import org.json.JSONObject
 
 @Composable internal fun ProfessionalChat(userId: String?, chat: ChatState, scope: CoroutineScope, signIn: () -> Unit, navigate: (Int) -> Unit) {
     val context=LocalContext.current
+    val compactHeader=LocalConfiguration.current.screenWidthDp < 420
     val prefs=remember { context.getSharedPreferences("syllaboss-native",0) }
     val clipboard=LocalClipboardManager.current
     val list=rememberLazyListState()
@@ -120,16 +121,19 @@ import org.json.JSONObject
         }
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            Box { IconButton(onClick={navigationOpen=true}) { Icon(Icons.Outlined.Menu,"App navigation") }; DropdownMenu(expanded=navigationOpen,onDismissRequest={navigationOpen=false}) { listOf("Today","Library","Boss AI","Peers","Your space").forEachIndexed { index,label -> DropdownMenuItem(text={Text(label)},onClick={navigationOpen=false;navigate(index)}) } } }
-            Column(Modifier.weight(1f)) { Text("Boss AI",fontFamily=WebsiteDisplay,fontSize=25.sp);Text(if(chat.threadId==null) "Your study partner" else chat.title,fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis) }
-            IconButton(onClick={
+        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Box { IconButton(onClick={navigationOpen=true},modifier=Modifier.size(44.dp)) { Icon(Icons.Outlined.Menu,"App navigation") }; DropdownMenu(expanded=navigationOpen,onDismissRequest={navigationOpen=false}) { listOf("Today","Library","Boss AI","Peers","Your space").forEachIndexed { index,label -> DropdownMenuItem(text={Text(label)},onClick={navigationOpen=false;navigate(index)}) } } }
+            OfficialMark(if(compactHeader) 32.dp else 38.dp)
+            Column(Modifier.weight(1f).widthIn(min=0.dp)) { Text("Boss AI",fontFamily=WebsiteDisplay,fontSize=if(compactHeader) 21.sp else 25.sp,maxLines=1);Text(if(chat.threadId==null) "Your study partner" else chat.title,fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis) }
+            val openHistory = {
                 if(userId==null) signIn() else {
                     showHistory=true;loadingHistory=true
                     scope.launch {try {val a=StudyApi.call("conversations").getJSONArray("conversations");histories=(0 until a.length()).map {a.getJSONObject(it)}}catch(e:Exception){chat.error=e.message}finally{loadingHistory=false}}
                 }
-            },enabled=!chat.sending) {Icon(Icons.Outlined.History,"Conversation history")}
-            IconButton(onClick={newChat()},enabled=!chat.sending) {Icon(Icons.Outlined.EditNote,"New conversation")}
+            }
+            if(compactHeader) IconButton(onClick=openHistory,enabled=!chat.sending,modifier=Modifier.size(44.dp)) {Icon(Icons.Outlined.History,"Recent conversations")}
+            else FilledTonalButton(onClick=openHistory,enabled=!chat.sending,contentPadding=PaddingValues(horizontal=12.dp)) {Icon(Icons.Outlined.History,"",Modifier.size(18.dp));Spacer(Modifier.width(5.dp));Text("Recent",fontSize=12.sp)}
+            FilledIconButton(onClick={newChat()},enabled=!chat.sending,modifier=Modifier.size(44.dp)) {Icon(Icons.Outlined.Add,"New conversation")}
         }
         HorizontalDivider(color=MaterialTheme.colorScheme.outline.copy(alpha=.5f))
         chat.source?.let{source->Surface(color=Sage,shape=RoundedCornerShape(16.dp),modifier=Modifier.padding(horizontal=16.dp,vertical=8.dp)){
@@ -204,3 +208,4 @@ import org.json.JSONObject
     val renderer=remember(context, answerColor) {Markwon.builder(context).usePlugin(TablePlugin.create(context)).usePlugin(MarkwonInlineParserPlugin.create()).usePlugin(JLatexMathPlugin.create(16f*context.resources.displayMetrics.scaledDensity){it.inlinesEnabled(true);it.theme().textColor(answerColor)}).build()}
     AndroidView(modifier=modifier,factory={TextView(it).apply {textSize=16f;typeface=androidx.core.content.res.ResourcesCompat.getFont(it,R.font.hanken_grotesk);setTextColor(android.graphics.Color.rgb(30,48,41));setLineSpacing(8f,1.15f);setTextIsSelectable(selectable);setPadding(0,0,0,0)}},update={view->view.setTextColor(answerColor);view.setTextIsSelectable(selectable); renderer.setMarkdown(view,normalizeMath(text)); if(!selectable) { view.movementMethod=null; view.isClickable=false; view.isLongClickable=false; view.isFocusable=false; view.isFocusableInTouchMode=false }})
 }
+
