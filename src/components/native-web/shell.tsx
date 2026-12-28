@@ -75,6 +75,10 @@ export function NativeWebShell({
     document.addEventListener("focusin", update);
     document.addEventListener("focusout", update);
     window.addEventListener("syllaboss-peer-chat", chat);
+    // The community route can mount an already-selected conversation before
+    // this listener is attached. Read the mounted chat header as the initial
+    // state so the phone chat still gets its immersive layout on first load.
+    setChatActive(Boolean(document.querySelector(".app-peer-active-header")));
     return () => {
       viewport?.removeEventListener("resize", update);
       document.removeEventListener("focusin", update);
@@ -209,3 +213,4 @@ export function NativeWebShell({
     </div>
   );
 }
+
