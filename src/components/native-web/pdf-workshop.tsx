@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, FilePlus2, FileText, Loader2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, FilePlus2, FileText, Images, Loader2, Trash2 } from "lucide-react";
 import { useMembership } from "@/hooks/use-membership";
 import { NativePageTitle } from "@/components/native-web/screens";
 export function PdfWorkshop() {
@@ -11,7 +11,8 @@ export function PdfWorkshop() {
   const [waitingForPromotion, setWaitingForPromotion] = useState(false);
   const [ready, setReady] = useState(false);
   const pending = useRef<Uint8Array | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const pdfInput = useRef<HTMLInputElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
   const membership = useMembership();
   const alive = useRef(true);
   useEffect(() => {
@@ -35,6 +36,14 @@ export function PdfWorkshop() {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
     setNote("PDF download started. You can download it again if needed.");
+  }
+  function addFiles(selected: File[]) {
+    if (!selected.length) return;
+    setFiles((current) => [...current, ...selected]);
+    setReady(false);
+    pending.current = null;
+    setError("");
+    setNote("");
   }
   useEffect(() => {
     if (!waitingForPromotion || promotion === 0) return;
@@ -86,25 +95,49 @@ export function PdfWorkshop() {
         description="Combine photos, screenshots and existing PDF pages in the order you want."
       />
       <input
-        ref={input}
+        ref={pdfInput}
         hidden
         type="file"
         multiple
-        accept="application/pdf,image/*"
+        accept="application/pdf,.pdf"
         onChange={(e) => {
-          const selected = Array.from(e.currentTarget.files || []);
-          setFiles((current) => [...current, ...selected]);
+          addFiles(Array.from(e.currentTarget.files || []));
           e.target.value = "";
-          setReady(false);
-          pending.current = null;
-          setError("");
-          setNote("");
         }}
       />
-      <button className="native-pdf-add" disabled={busy} onClick={() => input.current?.click()}>
+      <input
+        ref={imageInput}
+        hidden
+        type="file"
+        multiple
+        accept="image/*"
+        onChange={(e) => {
+          addFiles(Array.from(e.currentTarget.files || []));
+          e.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        className="native-pdf-add"
+        disabled={busy}
+        onClick={() => pdfInput.current?.click()}
+      >
         <FilePlus2 />
-        <strong>Add PDFs or images</strong>
-        <span>Choose your files, put them in order, make them yours.</span>
+        <strong>Add PDF files</strong>
+        <span>Select several PDFs, then arrange their pages in the order you want.</span>
+      </button>
+      <button
+        type="button"
+        className="native-pdf-gallery"
+        disabled={busy}
+        onClick={() => imageInput.current?.click()}
+      >
+        <Images aria-hidden="true" />
+        <span>
+          <strong>Add photos from gallery</strong>
+          <small>Select multiple images at once, then arrange them with your PDFs.</small>
+        </span>
+        <FilePlus2 aria-hidden="true" />
       </button>
       <ol className="native-pdf-source-list">
         {files.map((file, index) => (
@@ -200,3 +233,4 @@ export function PdfWorkshop() {
     </section>
   );
 }
+
