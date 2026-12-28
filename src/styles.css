@@ -2609,3 +2609,76 @@ select:focus-visible {
     max-width: calc(100% - 7rem);
   }
 }
+
+/* Material picker modal: one clean search field and no horizontal scrolling. */
+.material-picker-dialog {
+  width: calc(100% - 0.75rem) !important;
+  max-width: 28rem !important;
+  max-height: min(90dvh, 720px) !important;
+  overflow: hidden !important;
+}
+.material-picker-dialog .native-search {
+  width: 100%;
+  min-width: 0;
+}
+.material-picker-dialog .native-search input {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.material-picker-list {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden !important;
+}
+.material-picker-list .app-peer-material-option {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.material-picker-list .app-peer-material-option > div {
+  min-width: 0;
+  overflow: hidden;
+}
+@media (max-width: 480px) {
+  .material-picker-dialog {
+    padding: 1rem !important;
+    border-radius: 1.25rem !important;
+  }
+  .material-picker-list {
+    max-height: 50dvh !important;
+  }
+  .material-picker-dialog .native-search {
+    min-height: 52px;
+    padding-inline: 14px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+  .material-picker-dialog .native-search svg {
+    width: 20px;
+  }
+  .material-picker-dialog .native-search input {
+    min-height: 50px;
+    font-size: 16px;
+  }
+  .material-picker-dialog .native-search .search-typewriter-overlay {
+    left: 44px;
+    max-width: calc(100% - 72px);
+  }
+  .material-picker-dialog .app-peer-material-option {
+    min-height: 64px;
+    padding: 10px;
+  }
+  .material-picker-dialog .app-peer-material-option .app-peer-material-icon {
+    width: 36px;
+    height: 40px;
+    border-radius: 10px;
+  }
+  .material-picker-dialog .app-peer-material-option .app-peer-material-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+}

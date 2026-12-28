@@ -1891,7 +1891,7 @@ function AssistantPage() {
       {/* MODAL: CHOOSE FROM CAMPUS LIBRARY */}
       {/* ========================================================================= */}
       <Dialog open={isLibraryModalOpen} onOpenChange={setIsLibraryModalOpen}>
-        <DialogContent className="flex w-[calc(100%-0.75rem)] max-w-md flex-col overflow-hidden rounded-3xl border-border bg-card p-4 max-h-[88dvh] sm:p-5">
+        <DialogContent className="material-picker-dialog flex w-[calc(100%-0.75rem)] max-w-md flex-col overflow-hidden rounded-3xl border-border bg-card p-4 max-h-[88dvh] sm:p-5">
           <DialogHeader className="pr-7 text-left">
             <DialogTitle className="flex items-center gap-2 text-left text-base font-bold">
               <BookOpen className="size-4.5 shrink-0 text-primary" />
@@ -1934,7 +1934,7 @@ function AssistantPage() {
             ))}
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 mt-2">
+          <div className="material-picker-list flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-2 pr-1 mt-2">
             {isLoadingLibrary ? (
               <div className="py-8 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
                 <Loader2 className="size-4 animate-spin text-primary" /> Loading campus materials...

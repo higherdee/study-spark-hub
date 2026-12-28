@@ -2178,7 +2178,7 @@ export function CommunityPage() {
 
       {/* MODAL: Attach Material */}
       <Dialog open={isAttachMaterialOpen} onOpenChange={setIsAttachMaterialOpen}>
-        <DialogContent className="flex w-[calc(100%-0.75rem)] max-w-md flex-col overflow-hidden rounded-3xl border-border bg-card p-4 max-h-[88dvh] sm:p-5">
+        <DialogContent className="material-picker-dialog flex w-[calc(100%-0.75rem)] max-w-md flex-col overflow-hidden rounded-3xl border-border bg-card p-4 max-h-[88dvh] sm:p-5">
           <DialogHeader className="pr-7 text-left">
             <DialogTitle className="text-lg font-semibold flex items-center gap-2">
               <BookOpen className="size-5 text-primary" /> Choose a course material
@@ -2198,7 +2198,7 @@ export function CommunityPage() {
               text={materialSearchState.typed}
             />
           </label>
-          <div className="app-peer-material-options max-h-[52dvh] overflow-y-auto space-y-2 mt-2 pr-1">
+          <div className="app-peer-material-options material-picker-list max-h-[52dvh] overflow-y-auto space-y-2 mt-2 pr-1">
             {filteredChatMaterials.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {materialSearch ? "No materials match that search." : "No library documents found."}
