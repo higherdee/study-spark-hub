@@ -1410,6 +1410,54 @@ select:focus-visible {
   font-size: 13px;
   color: var(--muted-foreground);
 }
+.native-pdf-gallery {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  margin: -10px 0 22px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface-container);
+  color: var(--foreground);
+  text-align: left;
+}
+.native-pdf-gallery > svg:first-child {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--background);
+  color: var(--primary);
+}
+.native-pdf-gallery > svg:last-child {
+  width: 20px;
+  height: 20px;
+  color: var(--muted-foreground);
+}
+.native-pdf-gallery > span {
+  min-width: 0;
+}
+.native-pdf-gallery strong,
+.native-pdf-gallery small {
+  display: block;
+}
+.native-pdf-gallery strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.native-pdf-gallery small {
+  margin-top: 3px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.native-pdf-gallery:disabled {
+  opacity: 0.55;
+}
 .native-pdf-source-list {
   display: grid;
   gap: 10px;
