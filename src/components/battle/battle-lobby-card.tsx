@@ -83,7 +83,9 @@ export function BattleLobbyCard({
   const isGrading = battle.status === "grading";
 
   const fighters = participants.filter((p) => p.role === "fighter");
-  const joinedCount = fighters.filter((p) => p.status === "joined" || p.status === "submitted").length;
+  const joinedCount = fighters.filter(
+    (p) => p.status === "joined" || p.status === "submitted",
+  ).length;
 
   const handleJoin = async () => {
     setIsJoining(true);
@@ -143,14 +145,14 @@ export function BattleLobbyCard({
   const statusLabel = isCompleted
     ? "Final"
     : isTimedOut
-    ? "Disbanded"
-    : isGrading
-    ? "Grading"
-    : `Lobby (${remainingMins}:${remainingSecsDisplay})`;
+      ? "Disbanded"
+      : isGrading
+        ? "Grading"
+        : `Lobby (${remainingMins}:${remainingSecsDisplay})`;
   const modeLabel = battle.mode === "mcq" ? "MCQ Blitz" : "Theory Showdown";
 
   return (
-    <div className="animate-rise w-full max-w-sm overflow-hidden rounded-2xl bg-forest text-white shadow-[var(--elev-3)]">
+    <div className="app-battle-lobby animate-rise w-full max-w-sm overflow-hidden rounded-2xl bg-forest text-white shadow-[var(--elev-3)]">
       {/* Ticket header */}
       <div className="flex items-center justify-between gap-2 px-4 pt-4">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brass-soft">
@@ -337,3 +339,4 @@ export function BattleLobbyCard({
     </div>
   );
 }
+
