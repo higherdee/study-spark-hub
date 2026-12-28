@@ -3814,6 +3814,54 @@ select:focus-visible {
     width: 20px;
     height: 20px;
   }
+  .app-peer-active-actions .app-peer-action-attach {
+    display: none !important;
+  }
+  .app-peer-compose-input {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px !important;
+    border-radius: 28px !important;
+  }
+  .app-peer-compose-input textarea {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 48px !important;
+    max-height: 112px;
+    padding-inline: 4px;
+  }
+  .app-peer-compose-input > div:last-child,
+  .app-peer-compose-input > div:last-child > div {
+    display: contents !important;
+  }
+  .app-peer-compose-input > div:last-child > div:first-child > button:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--foreground);
+  }
+  .app-peer-compose-input > div:last-child > div:first-child > button:nth-child(2) {
+    display: none !important;
+  }
+  .app-peer-compose-input > div:last-child > div:last-child > button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .app-peer-compose-input:has(.app-peer-attachment-preview) {
+    grid-template-rows: auto auto;
+  }
+  .app-peer-compose-input .app-peer-attachment-preview {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+    margin-inline: 0;
+  }
+  .app-peer-compose-input:has(.app-peer-attachment-preview) textarea,
+  .app-peer-compose-input:has(.app-peer-attachment-preview) > div:last-child > div:first-child > button:first-child,
+  .app-peer-compose-input:has(.app-peer-attachment-preview) > div:last-child > div:last-child > button {
+    grid-row: 2;
+  }
 }
 
 /* Keep the one-to-one web chat controls legible at phone widths. The native
@@ -3841,5 +3889,82 @@ select:focus-visible {
   .app-peer-active-actions .app-peer-action span {
     display: inline;
   }
+}
+
+.native-student-profile-page {
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+.native-student-profile-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+.native-student-profile-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+}
+.native-student-profile-form label > input,
+.native-student-profile-form label > select {
+  width: 100%;
+  min-height: 66px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 16px;
+}
+.native-student-profile-form label > select option {
+  background: var(--background);
+  color: var(--foreground);
+}
+.native-student-profile-save {
+  width: 100%;
+  min-height: 68px;
+  justify-content: center;
+  border-radius: 22px;
+  margin-top: 4px;
+}
+.native-student-profile-back {
+  justify-self: center;
+  padding: 10px 14px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.native-voice-note-dialog {
+  width: min(calc(100vw - 32px), 440px) !important;
+  padding: 28px !important;
+  border-radius: 30px !important;
+  background: var(--surface-container-high) !important;
+  color: var(--foreground) !important;
+}
+.native-voice-note-mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--native-sage);
+  color: var(--primary);
+}
+.native-voice-note-mark svg {
+  width: 22px;
+  height: 22px;
+}
+.native-voice-note-dialog > p {
+  margin: 12px 0 20px;
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1;
+}
+.native-voice-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
 }
 
