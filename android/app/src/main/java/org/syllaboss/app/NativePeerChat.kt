@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package org.syllaboss.app
 
 import androidx.compose.animation.AnimatedVisibility
@@ -30,10 +30,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlin.math.roundToInt
 import org.json.JSONObject
+
+private fun nativeChatTimestamp(value: String): String = runCatching {
+    val instant = java.time.Instant.parse(value)
+    java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.getDefault())
+        .withZone(java.time.ZoneId.systemDefault()).format(instant)
+}.getOrDefault("")
 
 internal fun JSONObject.objects(key: String): List<JSONObject> {
     val a = optJSONArray(key) ?: return emptyList()
@@ -46,6 +54,7 @@ internal fun String.asQuery() = java.net.URLEncoder.encode(this, "UTF-8")
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val account by Clerk.userFlow.collectAsState()
+    val compactActions = LocalConfiguration.current.screenWidthDp < 440
     var messages by remember(target) { mutableStateOf<List<JSONObject>>(emptyList()) }
     var draft by remember(target) { mutableStateOf("") }
     var replyTo by remember(target) { mutableStateOf<JSONObject?>(null) }
@@ -99,7 +108,28 @@ internal fun String.asQuery() = java.net.URLEncoder.encode(this, "UTF-8")
         TopAppBar(
             title = { Column { Text(title, maxLines = 1); Text(if (group) "Study group" else "Direct message", fontSize = 12.sp, color = Muted) } },
             navigationIcon = { IconButton(onClick = back) { Icon(Icons.Outlined.ArrowBack, "Back") } },
-            actions = { TextButton(onClick = { battle = "" }) { Icon(Icons.Outlined.Bolt, null); Text("Battles") } }
+            actions = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalButton(
+                        onClick = { battle = "new" },
+                        enabled = group || requestState == "accepted",
+                        contentPadding = PaddingValues(horizontal = if (compactActions) 10.dp else 14.dp),
+                    ) {
+                        Icon(Icons.Outlined.Bolt, null, Modifier.size(18.dp))
+                        if (!compactActions) { Spacer(Modifier.width(6.dp)); Text("Challenge") }
+                    }
+                    if (compactActions) {
+                        IconButton(onClick = { showPicker = true }, enabled = !busy) {
+                            Icon(Icons.Outlined.MenuBook, "Attach material")
+                        }
+                    } else {
+                        OutlinedButton(onClick = { showPicker = true }, enabled = !busy) {
+                            Icon(Icons.Outlined.MenuBook, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp)); Text("Attach Material")
+                        }
+                    }
+                }
+            }
         )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
@@ -122,8 +152,12 @@ internal fun String.asQuery() = java.net.URLEncoder.encode(this, "UTF-8")
                     val own = account?.id == message.optString(if (group) "user_id" else "sender_id")
                     var drag by remember(message.optString("id")) { mutableFloatStateOf(0f) }
                     Row(Modifier.fillMaxWidth().offset { IntOffset(drag.roundToInt(),0) }.pointerInput(message.optString("id")) { detectHorizontalDragGestures(onDragEnd = { if(drag > 60f) replyTo = message; drag = 0f }, onDragCancel = { drag = 0f }) { change, amount -> if(amount > 0 || drag > 0) { change.consume(); drag = (drag + amount).coerceIn(0f,110f) } } }, horizontalArrangement = if (own) Arrangement.End else Arrangement.Start) {
-                        Surface(shape = RoundedCornerShape(18.dp), color = if (own) Sage else MaterialTheme.colorScheme.surfaceContainer) {
-                            Column(Modifier.widthIn(max = 300.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Surface(
+                            modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { replyTo = message }),
+                            shape = RoundedCornerShape(20.dp),
+                            color = if (own) Sage else MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            Column(Modifier.widthIn(max = 420.dp).padding(horizontal = 15.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 if (!own) Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(message.optString(if (group) "user_name" else "sender_name"), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                                     if (message.optBoolean("sender_verified")) Icon(Icons.Outlined.Verified, "Verified administrator", Modifier.padding(start = 4.dp).size(15.dp), tint = MaterialTheme.colorScheme.primary)
@@ -134,11 +168,14 @@ internal fun String.asQuery() = java.net.URLEncoder.encode(this, "UTF-8")
                                     val caption = if (media != null || envelope?.has("syllabossReply") == true) envelope?.optString("text").orEmpty() else raw
                                     if (caption.isNotBlank()) NativeAnswer(caption)
                                 }
-                                TextButton(onClick = { replyTo = message }, contentPadding = PaddingValues(0.dp), modifier = Modifier.height(32.dp)) { Icon(Icons.Outlined.Reply, null, Modifier.size(15.dp)); Text("Reply", fontSize=11.sp) }
                                 if (media != null) NativeAttachmentMessage(media)
-                                if (own && !group) Text(
-                                    when (message.optString("receipt")) { "read" -> "Read"; "delivered" -> "Delivered"; else -> "Sent" },
-                                    color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, modifier = Modifier.align(Alignment.End)
+                                val timestamp = nativeChatTimestamp(message.optString("created_at"))
+                                val receipt = when (message.optString("receipt")) { "read" -> "Read"; "delivered" -> "Delivered"; else -> "Sent" }
+                                if (timestamp.isNotBlank() || own && !group) Text(
+                                    listOfNotNull(timestamp.takeIf { it.isNotBlank() }, receipt.takeIf { own && !group }).joinToString(" · "),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .82f),
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.align(Alignment.End),
                                 )
                                 val id = message.optString("material_id").takeUnless { it == "null" }.orEmpty()
                                 if (marker == null && id.isNotBlank()) TextButton(onClick = {
@@ -180,6 +217,7 @@ internal fun String.asQuery() = java.net.URLEncoder.encode(this, "UTF-8")
             } else Surface(color = Paper, tonalElevation = 0.dp) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Bottom) {
                     IconButton(onClick = { showPicker = true }, enabled = !busy) { Icon(Icons.Outlined.AddCircleOutline, "Attach file or library material") }
+                    IconButton(onClick = { battle = "new" }, enabled = !busy && (group || requestState == "accepted")) { Icon(Icons.Outlined.Bolt, "Challenge to a study battle", tint = MaterialTheme.colorScheme.primary) }
                     OutlinedTextField(draft, { draft = it.take(3000) }, Modifier.weight(1f), enabled = !busy, placeholder = { Text("Message…") }, maxLines = 4, shape = RoundedCornerShape(22.dp))
                     if (draft.isBlank() && attachment == null) VoiceNoteButton(!busy, { uri, duration ->
                         busy = true
@@ -213,3 +251,4 @@ internal fun String.asQuery() = java.net.URLEncoder.encode(this, "UTF-8")
     if (showPicker) NativeSourceSheet(target, { showPicker = false }, { attachment = it }, { error = it })
     battle?.let { NativeBattleSheet(target, it, { battle = null }) }
 }
+
