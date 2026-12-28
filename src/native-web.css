@@ -3769,3 +3769,35 @@ select:focus-visible {
   }
 }
 
+/* An open peer conversation already has its own back control. Keep the
+   global navigation button out of the message header on the phone layout. */
+.native-app-chat .native-floating-menu {
+  display: none !important;
+}
+
+@media (max-width: 699px) {
+  .app-peer-active-header {
+    min-height: 64px;
+    padding-block: 8px;
+  }
+  .app-peer-active-header > div:first-child > button {
+    width: 44px !important;
+    height: 44px !important;
+    flex: 0 0 44px;
+  }
+  .app-peer-request-banner {
+    flex-wrap: wrap;
+    padding-inline: 14px;
+  }
+  .app-peer-request-banner > span {
+    flex: 1 1 180px;
+  }
+  .app-peer-message-list {
+    scroll-padding-block: 12px;
+    overscroll-behavior-y: contain;
+  }
+  .app-peer-compose-input {
+    margin-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
