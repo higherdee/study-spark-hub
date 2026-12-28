@@ -21,12 +21,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -47,13 +42,15 @@ interface HostBattleModalProps {
   groupId: string;
   groupTitle: string;
   isDirectPeer?: boolean | undefined;
-  peerUser?: {
-    id: string;
-    fullName: string;
-    username: string;
-    avatarUrl?: string | null | undefined;
-    points?: number | undefined;
-  } | undefined;
+  peerUser?:
+    | {
+        id: string;
+        fullName: string;
+        username: string;
+        avatarUrl?: string | null | undefined;
+        points?: number | undefined;
+      }
+    | undefined;
   currentUser: {
     id: string;
     fullName?: string | null | undefined;
@@ -100,7 +97,11 @@ export function HostBattleModal({
   const [sourceType, setSourceType] = useState<SourceType>("topic");
   const [topicPrompt, setTopicPrompt] = useState("");
   const [uploadedFile, setUploadedFile] = useState<{ name: string; content: string } | null>(null);
-  const [selectedLibraryMat, setSelectedLibraryMat] = useState<{ id: string; title: string; course: string } | null>(null);
+  const [selectedLibraryMat, setSelectedLibraryMat] = useState<{
+    id: string;
+    title: string;
+    course: string;
+  } | null>(null);
   const [voiceTranscript, setVoiceTranscript] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [recordingDuration, setRecordingDuration] = useState(0);
@@ -148,11 +149,10 @@ export function HostBattleModal({
   // Compute lowest balance among selected fighters
   const selectedMembers = members.filter((m) => selectedFighterIds.includes(m.id));
   const underfundedMembers = selectedMembers.filter(
-    (m) => m.id !== currentUser.id && !sponsoredFighterIds.includes(m.id) && m.points < stakeAmount
+    (m) => m.id !== currentUser.id && !sponsoredFighterIds.includes(m.id) && m.points < stakeAmount,
   );
-  const minBalance = selectedMembers.length > 0
-    ? Math.min(...selectedMembers.map((m) => m.points))
-    : 0;
+  const minBalance =
+    selectedMembers.length > 0 ? Math.min(...selectedMembers.map((m) => m.points)) : 0;
 
   // Real-time Pot calculation
   const totalPot = stakeAmount * (selectedFighterIds.length || 1);
@@ -161,14 +161,14 @@ export function HostBattleModal({
   const toggleFighter = (id: string) => {
     if (id === currentUser.id) return; // host is always included
     setSelectedFighterIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
   // Toggle Sponsor for a fighter
   const toggleSponsor = (id: string) => {
     setSponsoredFighterIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
@@ -200,16 +200,20 @@ export function HostBattleModal({
     if (!file) return;
 
     try {
-      if (!/\.txt$/i.test(file.name) || file.size > 1024 * 1024) throw new Error("Choose a text file under 1 MB. For PDFs, select a library material.");
+      if (!/\.txt$/i.test(file.name) || file.size > 1024 * 1024)
+        throw new Error("Choose a text file under 1 MB. For PDFs, select a library material.");
       const text = (await file.text()).trim();
-      if (text.length < 40) throw new Error("Add a clear passage of at least 40 characters to study.");
+      if (text.length < 40)
+        throw new Error("Add a clear passage of at least 40 characters to study.");
       setUploadedFile({
         name: file.name,
         content: text.slice(0, 16000),
       });
       if (!battleTitle) setBattleTitle(file.name.replace(/\.[^/.]+$/, ""));
       toast.success(`Loaded: ${file.name}`);
-    } catch (error) { toast.error(error instanceof Error ? error.message : "This file could not be read."); }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "This file could not be read.");
+    }
   };
 
   // Voice Prompt Recording via MediaRecorder + Groq Whisper
@@ -273,11 +277,31 @@ export function HostBattleModal({
 
   // Launch Battle
   const handleLaunchBattle = async () => {
-    const topic = sourceType === "topic" ? topicPrompt.trim() : sourceType === "voice" ? voiceTranscript.trim() : sourceType === "file" ? uploadedFile?.content : selectedLibraryMat?.id;
-    if (!topic || topic.length < 3) { toast.error("Choose a topic or source before generating the battle questions."); return; }
+    const topic =
+      sourceType === "topic"
+        ? topicPrompt.trim()
+        : sourceType === "voice"
+          ? voiceTranscript.trim()
+          : sourceType === "file"
+            ? uploadedFile?.content
+            : selectedLibraryMat?.id;
+    if (!topic || topic.length < 3) {
+      toast.error("Choose a topic or source before generating the battle questions.");
+      return;
+    }
     const count = customQuestionCount ? Number(customQuestionCount) : questionCount;
-    if (!Number.isInteger(count) || count < 1 || count > maxQuestions) { toast.error(`Choose between 1 and ${maxQuestions} questions.`); return; }
-    const finalTitle = battleTitle.trim() || (sourceType === "library" ? selectedLibraryMat?.title : sourceType === "file" ? uploadedFile?.name : topic.slice(0, 100)) || "Study battle";
+    if (!Number.isInteger(count) || count < 1 || count > maxQuestions) {
+      toast.error(`Choose between 1 and ${maxQuestions} questions.`);
+      return;
+    }
+    const finalTitle =
+      battleTitle.trim() ||
+      (sourceType === "library"
+        ? selectedLibraryMat?.title
+        : sourceType === "file"
+          ? uploadedFile?.name
+          : topic.slice(0, 100)) ||
+      "Study battle";
 
     if (selectedFighterIds.length === 0) {
       toast.error("Select at least one opponent or contestant.");
@@ -319,7 +343,9 @@ export function HostBattleModal({
       });
 
       battleAudio.playBattleHorn();
-      toast.success(isDirectPeer ? "⚡ 1v1 Challenge dispatched!" : "⚡ Battle Lobby opened in chat!");
+      toast.success(
+        isDirectPeer ? "⚡ 1v1 Challenge dispatched!" : "⚡ Battle Lobby opened in chat!",
+      );
       if (onBattleCreated) onBattleCreated(battle.id);
       onClose();
     } catch (err: any) {
@@ -331,12 +357,11 @@ export function HostBattleModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-hidden rounded-[2rem] p-1.5 sm:p-2 border border-border/80 bg-surface-container-low shadow-[var(--elev-3)]">
+      <DialogContent className="app-battle-dialog app-battle-host-dialog max-h-[92vh] max-w-2xl overflow-hidden rounded-[2rem] p-1.5 sm:p-2 border border-border/80 bg-surface-container-low shadow-[var(--elev-3)]">
         {/* Double-Bezel Inner Core */}
-        <div className="flex flex-col max-h-[calc(92vh-1rem)] bg-card rounded-[calc(2rem-0.375rem)] border border-border/60 overflow-hidden">
-          
+        <div className="app-battle-shell flex flex-col max-h-[calc(92vh-1rem)] bg-card rounded-[calc(2rem-0.375rem)] border border-border/60 overflow-hidden">
           {/* Header Docket */}
-          <div className="px-6 py-5 border-b border-border/70 bg-surface-container-low/60 flex items-start justify-between gap-4">
+          <div className="app-battle-header px-6 py-5 border-b border-border/70 bg-surface-container-low/60 flex items-start justify-between gap-4">
             <div className="flex items-start gap-3.5 min-w-0">
               <div className="size-10 rounded-2xl bg-forest text-brass-soft flex items-center justify-center shrink-0 shadow-xs border border-forest/80">
                 <Swords className="size-5" />
@@ -347,12 +372,17 @@ export function HostBattleModal({
                     {isDirectPeer ? "1v1 Academic Duel" : "Tournament Arena"}
                   </span>
                   <span className="text-border">•</span>
-                  <Badge variant="outline" className="h-5 px-2 text-[10px] rounded-full border-border bg-card text-ink-soft max-w-[180px] truncate">
+                  <Badge
+                    variant="outline"
+                    className="h-5 px-2 text-[10px] rounded-full border-border bg-card text-ink-soft max-w-[180px] truncate"
+                  >
                     {groupTitle}
                   </Badge>
                 </div>
                 <DialogTitle className="font-display text-2xl font-normal text-ink tracking-tight leading-tight">
-                  {isDirectPeer ? `Challenge @${peerUser?.username || "Scholar"}` : "Host Study Showdown"}
+                  {isDirectPeer
+                    ? `Challenge @${peerUser?.username || "Scholar"}`
+                    : "Host Study Showdown"}
                 </DialogTitle>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {isDirectPeer
@@ -373,8 +403,7 @@ export function HostBattleModal({
           </div>
 
           {/* Scrollable Form Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6 text-ink">
-            
+          <div className="app-battle-body flex-1 overflow-y-auto px-6 py-6 space-y-6 text-ink">
             {/* Card 1: Subject / Topic & Knowledge Source */}
             <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 sm:p-5 space-y-3.5">
               <div>
@@ -406,7 +435,7 @@ export function HostBattleModal({
                       "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
                       sourceType === "topic"
                         ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink"
+                        : "text-ink-soft hover:text-ink",
                     )}
                   >
                     <Sparkles className="size-3.5 text-brand" />
@@ -420,7 +449,7 @@ export function HostBattleModal({
                       "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
                       sourceType === "file"
                         ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink"
+                        : "text-ink-soft hover:text-ink",
                     )}
                   >
                     <Upload className="size-3.5 text-forest" />
@@ -434,7 +463,7 @@ export function HostBattleModal({
                       "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
                       sourceType === "library"
                         ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink"
+                        : "text-ink-soft hover:text-ink",
                     )}
                   >
                     <BookOpen className="size-3.5 text-brand" />
@@ -448,7 +477,7 @@ export function HostBattleModal({
                       "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
                       sourceType === "voice"
                         ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink"
+                        : "text-ink-soft hover:text-ink",
                     )}
                   >
                     <Mic className="size-3.5 text-brass" />
@@ -490,7 +519,9 @@ export function HostBattleModal({
                         <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-brand/40 shadow-xs">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <FileText className="size-4 text-brand shrink-0" />
-                            <span className="font-semibold text-xs truncate text-ink">{uploadedFile.name}</span>
+                            <span className="font-semibold text-xs truncate text-ink">
+                              {uploadedFile.name}
+                            </span>
                           </div>
                           <Button
                             size="sm"
@@ -504,9 +535,18 @@ export function HostBattleModal({
                       ) : (
                         <label className="flex flex-col items-center justify-center p-5 border border-dashed border-border rounded-xl cursor-pointer hover:border-forest/50 bg-card hover:bg-surface-container-low/50 transition-colors">
                           <Upload className="size-5 text-forest/70 mb-1.5" />
-                          <span className="text-xs font-semibold text-ink">Upload a text passage</span>
-                          <span className="text-[11px] text-muted-foreground mt-0.5">Text files up to 1 MB. Choose Library for PDF notes.</span>
-                          <input type="file" accept=".txt,text/plain" onChange={handleFileUpload} className="hidden" />
+                          <span className="text-xs font-semibold text-ink">
+                            Upload a text passage
+                          </span>
+                          <span className="text-[11px] text-muted-foreground mt-0.5">
+                            Text files up to 1 MB. Choose Library for PDF notes.
+                          </span>
+                          <input
+                            type="file"
+                            accept=".txt,text/plain"
+                            onChange={handleFileUpload}
+                            className="hidden"
+                          />
                         </label>
                       )}
                     </div>
@@ -515,25 +555,33 @@ export function HostBattleModal({
                   {sourceType === "library" && (
                     <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
                       {libraryMaterials.length === 0 ? (
-                        <p className="text-center text-muted-foreground py-4 text-xs">No course materials found in library.</p>
+                        <p className="text-center text-muted-foreground py-4 text-xs">
+                          No course materials found in library.
+                        </p>
                       ) : (
                         libraryMaterials.map((mat: any) => (
                           <div
                             key={mat.id}
                             onClick={() => {
-                              setSelectedLibraryMat({ id: mat.id, title: mat.title, course: mat.course });
+                              setSelectedLibraryMat({
+                                id: mat.id,
+                                title: mat.title,
+                                course: mat.course,
+                              });
                               if (!battleTitle) setBattleTitle(mat.title);
                             }}
                             className={cn(
                               "flex items-center justify-between p-2.5 rounded-xl border cursor-pointer text-xs transition-all active:scale-[0.99]",
                               selectedLibraryMat?.id === mat.id
                                 ? "border-forest bg-forest/5 text-forest font-semibold shadow-xs"
-                                : "border-border bg-card hover:bg-surface-container-low"
+                                : "border-border bg-card hover:bg-surface-container-low",
                             )}
                           >
                             <div className="truncate pr-2">
                               <p className="truncate text-ink font-medium">{mat.title}</p>
-                              <p className="text-[10px] text-muted-foreground font-mono">{mat.course}</p>
+                              <p className="text-[10px] text-muted-foreground font-mono">
+                                {mat.course}
+                              </p>
                             </div>
                             {selectedLibraryMat?.id === mat.id && (
                               <Check className="size-4 text-forest shrink-0" />
@@ -575,8 +623,12 @@ export function HostBattleModal({
 
                       {voiceTranscript && (
                         <div className="w-full p-3 rounded-xl bg-surface-container-low border border-border text-xs text-ink">
-                          <span className="eyebrow text-brass-ink block mb-0.5">Transcribed Prompt</span>
-                          <p className="italic text-ink-soft leading-relaxed">"{voiceTranscript}"</p>
+                          <span className="eyebrow text-brass-ink block mb-0.5">
+                            Transcribed Prompt
+                          </span>
+                          <p className="italic text-ink-soft leading-relaxed">
+                            "{voiceTranscript}"
+                          </p>
                         </div>
                       )}
                     </div>
@@ -587,13 +639,10 @@ export function HostBattleModal({
 
             {/* Card 2: Format & Stakes (Bento Grid) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              
               {/* Examination Format */}
               <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 space-y-3">
-                <label className="eyebrow block text-ink-soft">
-                  Examination Format
-                </label>
-                
+                <label className="eyebrow block text-ink-soft">Examination Format</label>
+
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -602,15 +651,22 @@ export function HostBattleModal({
                       "p-3 rounded-xl border flex flex-col items-start gap-1 text-left transition-all cursor-pointer active:scale-[0.98]",
                       mode === "mcq"
                         ? "border-forest bg-card shadow-xs ring-1 ring-forest/30"
-                        : "border-border bg-card/60 hover:bg-card text-muted-foreground"
+                        : "border-border bg-card/60 hover:bg-card text-muted-foreground",
                     )}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <Zap className={cn("size-4", mode === "mcq" ? "text-forest" : "text-muted-foreground")} />
+                      <Zap
+                        className={cn(
+                          "size-4",
+                          mode === "mcq" ? "text-forest" : "text-muted-foreground",
+                        )}
+                      />
                       {mode === "mcq" && <Check className="size-3.5 text-forest" />}
                     </div>
                     <span className="text-xs font-semibold text-ink mt-1">MCQ Blitz</span>
-                    <span className="text-[10px] text-muted-foreground leading-tight">Timed Speed Arena</span>
+                    <span className="text-[10px] text-muted-foreground leading-tight">
+                      Timed Speed Arena
+                    </span>
                   </button>
 
                   <button
@@ -620,15 +676,22 @@ export function HostBattleModal({
                       "p-3 rounded-xl border flex flex-col items-start gap-1 text-left transition-all cursor-pointer active:scale-[0.98]",
                       mode === "theory"
                         ? "border-forest bg-card shadow-xs ring-1 ring-forest/30"
-                        : "border-border bg-card/60 hover:bg-card text-muted-foreground"
+                        : "border-border bg-card/60 hover:bg-card text-muted-foreground",
                     )}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <BookOpen className={cn("size-4", mode === "theory" ? "text-forest" : "text-muted-foreground")} />
+                      <BookOpen
+                        className={cn(
+                          "size-4",
+                          mode === "theory" ? "text-forest" : "text-muted-foreground",
+                        )}
+                      />
                       {mode === "theory" && <Check className="size-3.5 text-forest" />}
                     </div>
                     <span className="text-xs font-semibold text-ink mt-1">Theory Duel</span>
-                    <span className="text-[10px] text-muted-foreground leading-tight">Deep Derivations</span>
+                    <span className="text-[10px] text-muted-foreground leading-tight">
+                      Deep Derivations
+                    </span>
                   </button>
                 </div>
 
@@ -651,7 +714,7 @@ export function HostBattleModal({
                             "flex-1 h-8 rounded-lg border text-xs font-mono font-semibold transition-all cursor-pointer active:scale-[0.97]",
                             timePerQuestion === sec && !customTime
                               ? "border-forest bg-forest text-white"
-                              : "border-border bg-card hover:bg-surface-container text-ink"
+                              : "border-border bg-card hover:bg-surface-container text-ink",
                           )}
                         >
                           {sec}s
@@ -699,7 +762,7 @@ export function HostBattleModal({
                           "flex-1 h-8 rounded-lg border text-xs font-mono font-semibold transition-all cursor-pointer active:scale-[0.97]",
                           questionCount === count && !customQuestionCount
                             ? "border-forest bg-forest text-white shadow-xs"
-                            : "border-border bg-card hover:bg-surface-container text-ink"
+                            : "border-border bg-card hover:bg-surface-container text-ink",
                         )}
                       >
                         {count} Qs
@@ -725,9 +788,7 @@ export function HostBattleModal({
               {/* Buy-in Stakes & Pot Dynamics */}
               <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="eyebrow text-ink-soft">
-                    Buy-In Stake
-                  </label>
+                  <label className="eyebrow text-ink-soft">Buy-In Stake</label>
                   <span className="text-[10px] font-mono text-brass-ink font-semibold">
                     Escrow Locked
                   </span>
@@ -747,7 +808,7 @@ export function HostBattleModal({
                         "flex-1 h-8 rounded-lg border text-xs font-mono font-semibold transition-all cursor-pointer active:scale-[0.97]",
                         stakeAmount === pts && !customStake
                           ? "border-brass bg-brass text-white shadow-xs"
-                          : "border-border bg-card hover:bg-surface-container text-ink"
+                          : "border-border bg-card hover:bg-surface-container text-ink",
                       )}
                     >
                       {pts === 0 ? "Free" : `${pts}`}
@@ -817,7 +878,8 @@ export function HostBattleModal({
                     <AlertCircle className="size-4 text-brass shrink-0 mt-0.5" />
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">
-                        Wallet Notice: {underfundedMembers.length} scholar(s) hold less than {stakeAmount} pts
+                        Wallet Notice: {underfundedMembers.length} scholar(s) hold less than{" "}
+                        {stakeAmount} pts
                       </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
                         Choose a resolution so the lobby starts seamlessly:
@@ -864,13 +926,16 @@ export function HostBattleModal({
                     <span className="text-xs">Scanning student ledger...</span>
                   </div>
                 ) : members.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-4 text-xs">No active contestants detected.</p>
+                  <p className="text-center text-muted-foreground py-4 text-xs">
+                    No active contestants detected.
+                  </p>
                 ) : (
                   members.map((member) => {
                     const isHost = member.id === currentUser.id;
                     const isSelected = selectedFighterIds.includes(member.id);
                     const isSponsored = sponsoredFighterIds.includes(member.id);
-                    const isBroke = isSelected && !isHost && !isSponsored && member.points < stakeAmount;
+                    const isBroke =
+                      isSelected && !isHost && !isSponsored && member.points < stakeAmount;
 
                     return (
                       <div
@@ -881,8 +946,8 @@ export function HostBattleModal({
                           isBroke
                             ? "border-brass/50 bg-brass/5"
                             : isSelected
-                            ? "border-forest/40 bg-card shadow-xs"
-                            : "border-border/60 bg-surface-container-low/40 opacity-60 hover:opacity-100"
+                              ? "border-forest/40 bg-card shadow-xs"
+                              : "border-border/60 bg-surface-container-low/40 opacity-60 hover:opacity-100",
                         )}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -899,7 +964,10 @@ export function HostBattleModal({
                                 {member.full_name} {isHost && "(Host)"}
                               </span>
                               {isSponsored && (
-                                <Badge variant="outline" className="text-[9px] h-4 px-1.5 bg-brand/10 border-brand/30 text-brand font-bold">
+                                <Badge
+                                  variant="outline"
+                                  className="text-[9px] h-4 px-1.5 bg-brand/10 border-brand/30 text-brand font-bold"
+                                >
                                   Sponsored
                                 </Badge>
                               )}
@@ -917,7 +985,7 @@ export function HostBattleModal({
                               "px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono flex items-center gap-1 tnum",
                               member.points < stakeAmount && !isSponsored
                                 ? "bg-brass/15 text-brass-ink"
-                                : "bg-surface-container text-ink-soft"
+                                : "bg-surface-container text-ink-soft",
                             )}
                           >
                             <Coins className="size-3 text-brass" />
@@ -935,7 +1003,9 @@ export function HostBattleModal({
                               }}
                               className={cn(
                                 "h-6 px-2 text-[10px] rounded-full",
-                                isSponsored ? "text-brand font-bold" : "text-muted-foreground hover:text-ink"
+                                isSponsored
+                                  ? "text-brand font-bold"
+                                  : "text-muted-foreground hover:text-ink",
                               )}
                             >
                               {isSponsored ? "Sponsoring" : "Sponsor"}
@@ -948,7 +1018,7 @@ export function HostBattleModal({
                               "size-5 rounded-md grid place-items-center border transition-colors",
                               isSelected
                                 ? "bg-forest border-forest text-white"
-                                : "border-border text-transparent"
+                                : "border-border text-transparent",
                             )}
                           >
                             <Check className="size-3 stroke-[2.5]" />
@@ -960,15 +1030,15 @@ export function HostBattleModal({
                 )}
               </div>
             </div>
-
           </div>
 
           {/* Anchored Footer CTA (Button-in-Button Architecture) */}
-          <div className="px-6 py-4 border-t border-border/70 bg-surface-container-low/40 flex items-center justify-between gap-4">
+          <div className="app-battle-footer px-6 py-4 border-t border-border/70 bg-surface-container-low/40 flex items-center justify-between gap-4">
             <div className="hidden sm:block text-xs">
               <span className="eyebrow block">Match Stakes</span>
               <span className="font-semibold text-ink">
-                {selectedFighterIds.length} scholar(s) • <span className="font-mono text-brass font-bold tnum">{totalPot} pts</span> pot
+                {selectedFighterIds.length} scholar(s) •{" "}
+                <span className="font-mono text-brass font-bold tnum">{totalPot} pts</span> pot
               </span>
             </div>
 
@@ -977,7 +1047,7 @@ export function HostBattleModal({
               disabled={isCreating || selectedFighterIds.length === 0}
               onClick={handleLaunchBattle}
               className={cn(
-                "w-full sm:w-auto flex-1 sm:flex-initial h-12 rounded-full bg-forest hover:bg-forest/90 text-white flex items-center justify-between sm:justify-start gap-4 pl-6 pr-2 font-semibold text-xs sm:text-sm shadow-lift hover:shadow-pop transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+                "w-full sm:w-auto flex-1 sm:flex-initial h-12 rounded-full bg-forest hover:bg-forest/90 text-white flex items-center justify-between sm:justify-start gap-4 pl-6 pr-2 font-semibold text-xs sm:text-sm shadow-lift hover:shadow-pop transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none",
               )}
             >
               {isCreating ? (
@@ -987,12 +1057,8 @@ export function HostBattleModal({
                 </div>
               ) : (
                 <>
-                  <span>
-                    {isDirectPeer
-                      ? `Send 1v1 Challenge`
-                      : `Launch Arena Challenge`}
-                  </span>
-                  
+                  <span>{isDirectPeer ? `Send 1v1 Challenge` : `Launch Arena Challenge`}</span>
+
                   {/* Nested Trailing Action Chip */}
                   <span className="h-8 px-3 rounded-full bg-white/15 text-brass-soft font-mono font-bold text-xs flex items-center gap-1.5 shrink-0">
                     <Coins className="size-3 text-brass-soft" />
@@ -1003,9 +1069,9 @@ export function HostBattleModal({
               )}
             </button>
           </div>
-
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
