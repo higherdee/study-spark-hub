@@ -31,12 +31,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -102,7 +97,8 @@ export function BattleArenaModal({
   // Current User Fighter Record
   const myParticipant = participants.find((p) => p.user_id === currentUserId);
   const isHost = battle?.host_id === currentUserId;
-  const isSpectator = userRole === "spectator" || myParticipant?.role === "spectator" || !myParticipant;
+  const isSpectator =
+    userRole === "spectator" || myParticipant?.role === "spectator" || !myParticipant;
   const hasSubmitted = myParticipant?.status === "submitted";
   const isCompleted = battle?.status === "completed";
   const isGrading = battle?.status === "grading";
@@ -124,7 +120,9 @@ export function BattleArenaModal({
   const recordIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Floating Points Animation for Theory Pass (+10 pts)
-  const [floatingPoints, setFloatingPoints] = useState<Array<{ id: string; text: string; qIndex: number }>>([]);
+  const [floatingPoints, setFloatingPoints] = useState<
+    Array<{ id: string; text: string; qIndex: number }>
+  >([]);
 
   // Submitting States
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -133,7 +131,8 @@ export function BattleArenaModal({
 
   // Initialize Timer for MCQ Blitz
   useEffect(() => {
-    if (!isOpen || !battle || data?.sync || battle.mode !== "mcq" || hasSubmitted || isCompleted) return;
+    if (!isOpen || !battle || data?.sync || battle.mode !== "mcq" || hasSubmitted || isCompleted)
+      return;
 
     setTimeLeft(battle.time_per_question || 20);
     if (timerRef.current) clearInterval(timerRef.current);
@@ -174,8 +173,8 @@ export function BattleArenaModal({
       typeof currentQ?.correctOptionIndex === "number"
         ? currentQ.correctOptionIndex
         : typeof currentQ?.correctAnswer === "number"
-        ? currentQ.correctAnswer
-        : 0;
+          ? currentQ.correctAnswer
+          : 0;
     const isCorrect = optionIndex === correctIdx;
 
     if (isCorrect) {
@@ -211,8 +210,8 @@ export function BattleArenaModal({
         typeof q.correctOptionIndex === "number"
           ? q.correctOptionIndex
           : typeof q.correctAnswer === "number"
-          ? q.correctAnswer
-          : 0;
+            ? q.correctAnswer
+            : 0;
       if (finalAnswers[idx] === correctIdx) {
         score += ptsPerQ;
       }
@@ -432,7 +431,18 @@ export function BattleArenaModal({
   };
 
   if (!battle) return null;
-  if (data?.sync && !isCompleted) return <SynchronizedRound open={isOpen} close={onClose} battle={battle} players={participants} sync={data.sync} userId={currentUserId} refresh={refetch} />;
+  if (data?.sync && !isCompleted)
+    return (
+      <SynchronizedRound
+        open={isOpen}
+        close={onClose}
+        battle={battle}
+        players={participants}
+        sync={data.sync}
+        userId={currentUserId}
+        refresh={refetch}
+      />
+    );
 
   const currentQ = questions[currentQIndex];
   const allFighters = participants.filter((p) => p.role === "fighter");
@@ -441,8 +451,7 @@ export function BattleArenaModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[92vh] overflow-hidden rounded-[2rem] p-1.5 sm:p-2 border border-border/80 bg-surface-container-low shadow-[var(--elev-3)]">
-        
+      <DialogContent className="app-battle-dialog app-battle-arena-dialog max-w-3xl max-h-[92vh] overflow-hidden rounded-[2rem] p-1.5 sm:p-2 border border-border/80 bg-surface-container-low shadow-[var(--elev-3)]">
         {/* Floating Points Animation */}
         <AnimatePresence>
           {floatingPoints.map((fp) => (
@@ -463,10 +472,9 @@ export function BattleArenaModal({
         </AnimatePresence>
 
         {/* Double-Bezel Inner Core */}
-        <div className="flex flex-col max-h-[calc(92vh-1rem)] bg-card rounded-[calc(2rem-0.375rem)] border border-border/60 overflow-hidden">
-          
+        <div className="app-battle-shell flex flex-col max-h-[calc(92vh-1rem)] bg-card rounded-[calc(2rem-0.375rem)] border border-border/60 overflow-hidden">
           {/* Header Docket */}
-          <div className="px-6 py-4 border-b border-border/70 bg-surface-container-low/60 flex items-center justify-between gap-3">
+          <div className="app-battle-header px-6 py-4 border-b border-border/70 bg-surface-container-low/60 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="size-9 rounded-xl bg-forest text-brass-soft flex items-center justify-center shrink-0 shadow-xs border border-forest/80">
                 <Swords className="size-4.5" />
@@ -518,20 +526,22 @@ export function BattleArenaModal({
 
               {/* Step indicator */}
               <div className="h-8 px-3 rounded-full bg-surface-container border border-border/80 font-mono text-xs font-semibold text-ink-soft flex items-center gap-1">
-                {isCompleted ? "Concluded 🏆" : isGrading ? "Grading..." : `Q ${currentQIndex + 1}/${questions.length}`}
+                {isCompleted
+                  ? "Concluded 🏆"
+                  : isGrading
+                    ? "Grading..."
+                    : `Q ${currentQIndex + 1}/${questions.length}`}
               </div>
             </div>
           </div>
 
           {/* Main Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6 text-ink">
-            
+          <div className="app-battle-body flex-1 overflow-y-auto px-6 py-6 space-y-6 text-ink">
             {/* ========================================================================= */}
             {/* COMPLETED VIEW: Podium, Leaderboard & Rubric Solutions */}
             {/* ========================================================================= */}
             {isCompleted ? (
               <div className="space-y-6">
-                
                 {/* Victory Banner */}
                 <div className="relative overflow-hidden rounded-2xl border border-brass/40 bg-surface-container-low/60 p-6 text-center">
                   <div className="mx-auto size-12 rounded-2xl bg-brass/15 text-brass-ink flex items-center justify-center border border-brass/40 shadow-xs">
@@ -544,7 +554,11 @@ export function BattleArenaModal({
                     Battle Arena Concluded
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-                    The escrow pot of <strong className="font-mono text-brass-ink font-bold tnum">{battle.total_pot} points</strong> has been awarded to the top scholar(s).
+                    The escrow pot of{" "}
+                    <strong className="font-mono text-brass-ink font-bold tnum">
+                      {battle.total_pot} points
+                    </strong>{" "}
+                    has been awarded to the top scholar(s).
                   </p>
 
                   {onRunItBack && (
@@ -564,9 +578,7 @@ export function BattleArenaModal({
                 {/* Ranked Leaderboard */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between px-1">
-                    <span className="eyebrow text-ink-soft">
-                      Final Standings
-                    </span>
+                    <span className="eyebrow text-ink-soft">Final Standings</span>
                     <span className="text-[11px] font-mono text-muted-foreground">
                       {allFighters.length} Contestants
                     </span>
@@ -582,7 +594,9 @@ export function BattleArenaModal({
                             key={fighter.id}
                             className={cn(
                               "flex items-center justify-between p-3.5 text-xs transition-colors",
-                              isWinner ? "bg-brass/10 font-medium" : "hover:bg-surface-container-low"
+                              isWinner
+                                ? "bg-brass/10 font-medium"
+                                : "hover:bg-surface-container-low",
                             )}
                           >
                             <div className="flex items-center gap-3 min-w-0">
@@ -591,7 +605,7 @@ export function BattleArenaModal({
                                   "size-6 rounded-lg grid place-items-center font-mono text-xs font-bold shrink-0",
                                   isWinner
                                     ? "bg-brass text-white shadow-xs"
-                                    : "bg-surface-container text-muted-foreground"
+                                    : "bg-surface-container text-muted-foreground",
                                 )}
                               >
                                 {rank + 1}
@@ -649,7 +663,10 @@ export function BattleArenaModal({
                           <span className="font-mono text-xs text-muted-foreground font-semibold mt-0.5">
                             Q{idx + 1}.
                           </span>
-                          <AiMessageRenderer content={q.question} className="font-medium text-sm leading-relaxed" />
+                          <AiMessageRenderer
+                            content={q.question}
+                            className="font-medium text-sm leading-relaxed"
+                          />
                         </div>
 
                         {battle.mode === "mcq" ? (
@@ -659,17 +676,30 @@ export function BattleArenaModal({
                                 typeof q.correctOptionIndex === "number"
                                   ? q.correctOptionIndex
                                   : typeof q.correctAnswer === "number"
-                                  ? q.correctAnswer
-                                  : 0;
-                              const optionText = q.options?.[correctIdx] || q.modelAnswer || "Correct Answer";
+                                    ? q.correctAnswer
+                                    : 0;
+                              const optionText =
+                                q.options?.[correctIdx] || q.modelAnswer || "Correct Answer";
                               return (
                                 <>
                                   <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground font-medium">Certified Answer:</span>
-                                    <AiMessageRenderer content={q.options ? `Option ${String.fromCharCode(65 + correctIdx)}: ${optionText}` : optionText} className="font-semibold text-forest" />
+                                    <span className="text-muted-foreground font-medium">
+                                      Certified Answer:
+                                    </span>
+                                    <AiMessageRenderer
+                                      content={
+                                        q.options
+                                          ? `Option ${String.fromCharCode(65 + correctIdx)}: ${optionText}`
+                                          : optionText
+                                      }
+                                      className="font-semibold text-forest"
+                                    />
                                   </div>
                                   {q.explanation && (
-                                    <AiMessageRenderer content={q.explanation} className="text-sm pt-1 border-t border-border/40" />
+                                    <AiMessageRenderer
+                                      content={q.explanation}
+                                      className="text-sm pt-1 border-t border-border/40"
+                                    />
                                   )}
                                 </>
                               );
@@ -677,7 +707,9 @@ export function BattleArenaModal({
                           </div>
                         ) : (
                           <div className="rounded-xl border border-border bg-card p-3.5 text-xs text-muted-foreground space-y-1">
-                            <span className="eyebrow block text-brass-ink">Model Derivation & Grading Rubric</span>
+                            <span className="eyebrow block text-brass-ink">
+                              Model Derivation & Grading Rubric
+                            </span>
                             <AiMessageRenderer content={q.modelAnswer || q.explanation || ""} />
                           </div>
                         )}
@@ -685,14 +717,12 @@ export function BattleArenaModal({
                     ))}
                   </div>
                 </div>
-
               </div>
             ) : (
               /* ========================================================================= */
               /* ACTIVE MATCH PLAY VIEW */
               /* ========================================================================= */
               <div className="space-y-5">
-                
                 {/* MCQ Timer Bar */}
                 {isMcq && (
                   <div className="space-y-1.5 p-3 rounded-2xl bg-surface-container-low/60 border border-border/80">
@@ -701,7 +731,7 @@ export function BattleArenaModal({
                       <span
                         className={cn(
                           "font-mono font-bold text-xs tnum flex items-center gap-1.5",
-                          timeLeft <= 4 ? "text-destructive animate-pulse" : "text-forest"
+                          timeLeft <= 4 ? "text-destructive animate-pulse" : "text-forest",
                         )}
                       >
                         <Clock className="size-3.5" />
@@ -713,7 +743,7 @@ export function BattleArenaModal({
                       value={(timeLeft / (battle.time_per_question || 20)) * 100}
                       className={cn(
                         "h-1.5 rounded-full bg-surface-container overflow-hidden",
-                        timeLeft <= 4 ? "[&>div]:bg-destructive" : "[&>div]:bg-forest"
+                        timeLeft <= 4 ? "[&>div]:bg-destructive" : "[&>div]:bg-forest",
                       )}
                     />
                   </div>
@@ -726,12 +756,18 @@ export function BattleArenaModal({
                       Question {currentQIndex + 1} of {questions.length}
                     </span>
                     {!isMcq && (
-                      <Badge variant="outline" className="text-[10px] rounded-full border-border bg-card text-ink-soft">
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] rounded-full border-border bg-card text-ink-soft"
+                      >
                         Untimed Session
                       </Badge>
                     )}
                   </div>
-                  <AiMessageRenderer content={currentQ?.question || "Exam Question Prompt"} className="text-xl leading-relaxed" />
+                  <AiMessageRenderer
+                    content={currentQ?.question || "Exam Question Prompt"}
+                    className="text-xl leading-relaxed"
+                  />
                 </div>
 
                 {/* MCQ Choices (Tactile Cards) */}
@@ -749,7 +785,7 @@ export function BattleArenaModal({
                             "p-4 rounded-2xl border text-left text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all cursor-pointer active:scale-[0.98]",
                             isSelected
                               ? "border-forest bg-forest text-white shadow-lift"
-                              : "border-border/80 bg-card hover:bg-surface-container-low text-ink"
+                              : "border-border/80 bg-card hover:bg-surface-container-low text-ink",
                           )}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -758,12 +794,15 @@ export function BattleArenaModal({
                                 "size-7 rounded-xl grid place-items-center font-mono text-xs font-bold shrink-0 border",
                                 isSelected
                                   ? "bg-white/20 border-white/30 text-white"
-                                  : "bg-surface-container border-border/80 text-muted-foreground"
+                                  : "bg-surface-container border-border/80 text-muted-foreground",
                               )}
                             >
                               {String.fromCharCode(65 + optIdx)}
                             </span>
-                            <AiMessageRenderer content={opt} className="leading-snug text-inherit [&_p]:text-inherit" />
+                            <AiMessageRenderer
+                              content={opt}
+                              className="leading-snug text-inherit [&_p]:text-inherit"
+                            />
                           </div>
 
                           {isSelected && (
@@ -781,7 +820,7 @@ export function BattleArenaModal({
                     <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 sm:p-5 space-y-3.5 shadow-xs">
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <span className="eyebrow text-ink-soft">Your Theoretical Derivation</span>
-                        
+
                         <div className="flex items-center gap-2">
                           {/* Snap Notes Camera */}
                           <label className="h-8 px-3 rounded-full border border-border bg-card text-xs font-semibold flex items-center gap-1.5 text-ink hover:bg-surface-container cursor-pointer transition-colors active:scale-[0.97]">
@@ -857,7 +896,9 @@ export function BattleArenaModal({
                       {/* Audio transcription preview */}
                       {theoryAnswers[currentQIndex]?.audioTranscript && (
                         <div className="p-3 rounded-xl bg-card border border-brass/30 text-xs text-ink space-y-1">
-                          <span className="eyebrow block text-brass-ink">Whisper Transcription</span>
+                          <span className="eyebrow block text-brass-ink">
+                            Whisper Transcription
+                          </span>
                           <p className="italic text-ink-soft leading-relaxed">
                             "{theoryAnswers[currentQIndex]?.audioTranscript}"
                           </p>
@@ -948,7 +989,7 @@ export function BattleArenaModal({
                             "p-2.5 rounded-xl border flex items-center justify-between text-xs transition-colors",
                             isDone
                               ? "border-brand/40 bg-card text-forest shadow-xs"
-                              : "border-border/80 bg-surface-container-low/40 text-muted-foreground"
+                              : "border-border/80 bg-surface-container-low/40 text-muted-foreground",
                           )}
                         >
                           <div className="flex items-center gap-2 truncate">
@@ -973,14 +1014,12 @@ export function BattleArenaModal({
                     })}
                   </div>
                 </div>
-
               </div>
             )}
-
           </div>
-
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
