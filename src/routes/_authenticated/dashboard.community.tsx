@@ -1383,6 +1383,9 @@ export function CommunityPage() {
                       key={msg.id}
                       onTouchStart={handleTouchStart}
                       onTouchEnd={(e) => handleTouchEnd(e, msg)}
+                      onTouchCancel={() => {
+                        touchStartRef.current = null;
+                      }}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         setSelectedMessageForMenu(msg);
@@ -1414,9 +1417,8 @@ export function CommunityPage() {
 
                       {/* Message Bubble with Long-press & Swipe options */}
                       <div
-                        onClick={() => setSelectedMessageForMenu(msg)}
                         className={cn(
-                          "app-peer-message-bubble rounded-2xl px-3.5 py-2 text-xs shadow-xs leading-relaxed space-y-1.5 cursor-pointer relative",
+                          "app-peer-message-bubble rounded-2xl px-3.5 py-2 text-xs shadow-xs leading-relaxed space-y-1.5 relative",
                           isMe
                             ? "bg-primary text-primary-foreground rounded-br-xs"
                             : isBossAi
