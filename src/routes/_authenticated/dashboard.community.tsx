@@ -38,6 +38,7 @@ import {
   Ban,
   ShieldAlert,
   Swords,
+  Camera,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
@@ -46,7 +47,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { AiMessageRenderer } from "@/components/ai-message-renderer";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/lib/profile";
@@ -115,6 +122,7 @@ function peerReply(content: string): { text: string; sender: string; preview: st
 }
 
 function PeerMediaAttachment({ media }: { media: NonNullable<ReturnType<typeof peerMedia>> }) {
+  const { getToken } = useAuth();
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -129,7 +137,10 @@ function PeerMediaAttachment({ media }: { media: NonNullable<ReturnType<typeof p
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/study-media?id=" + encodeURIComponent(media.id));
+      const token = await getToken();
+      const response = await fetch("/api/study-media?id=" + encodeURIComponent(media.id), {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (!response.ok) throw new Error();
       setUrl(URL.createObjectURL(await response.blob()));
     } catch {
@@ -206,12 +217,23 @@ export function CommunityPage() {
   const messagesScrollRef = useRef<HTMLDivElement>(null);
   const [showLatestMessage, setShowLatestMessage] = useState(false);
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const chatFileInputRef = useRef<HTMLInputElement>(null);
+  const chatCameraInputRef = useRef<HTMLInputElement>(null);
 
   // Navigation & View States
   const [activeChat, setActiveChat] = useState<ActiveChat | null>(null);
   const [chatTab, setChatTab] = useState<"all" | "direct" | "groups">("direct");
   const [searchQuery, setSearchQuery] = useState("");
   const [messageInput, setMessageInput] = useState("");
+  const [isAttachPickerOpen, setIsAttachPickerOpen] = useState(false);
+  const [chatAttachment, setChatAttachment] = useState<{
+    id: string;
+    title: string;
+    mime: string;
+    bytes: number;
+  } | null>(null);
+  const [isUploadingChatAttachment, setIsUploadingChatAttachment] = useState(false);
+  const [materialSearch, setMaterialSearch] = useState("");
 
   // Telegram Features: Reply & Edit States
   const [replyingToMessage, setReplyingToMessage] = useState<any | null>(null);
@@ -390,6 +412,17 @@ export function CommunityPage() {
     queryFn: async () => {
       return await getMaterialsForChatServerFn();
     },
+  });
+  const normalizedMaterialSearch = materialSearch.trim().toLowerCase();
+  const filteredChatMaterials = availableMaterials.filter((material: any) => {
+    return (
+      !normalizedMaterialSearch ||
+      [material.title, material.course, material.course_code, material.institution].some((value) =>
+        String(value || "")
+          .toLowerCase()
+          .includes(normalizedMaterialSearch),
+      )
+    );
   });
 
   // 5. Active Chat Messages Query
@@ -598,10 +631,19 @@ export function CommunityPage() {
       window.dispatchEvent(new CustomEvent("syllaboss-peer-chat", { detail: { active: false } }));
   }, [activeChat?.id]);
 
+  useEffect(() => {
+    setMessageInput("");
+    setSelectedMaterial(null);
+    setChatAttachment(null);
+    setReplyingToMessage(null);
+    setEditingMessage(null);
+  }, [activeChat?.id]);
+
   // Send or Edit Message in Active Chat
   async function handleSendMessage(e?: React.FormEvent) {
     e?.preventDefault();
-    if (!user || !activeChat || (!messageInput.trim() && !selectedMaterial)) return;
+    if (!user || !activeChat || (!messageInput.trim() && !selectedMaterial && !chatAttachment))
+      return;
 
     // Handle Editing existing message
     if (editingMessage) {
@@ -645,15 +687,38 @@ export function CommunityPage() {
     const matId = selectedMaterial?.id;
     const matTitle = selectedMaterial?.title;
     const matCourse = selectedMaterial?.course;
+    const mediaId = chatAttachment?.id;
 
     setMessageInput("");
     setSelectedMaterial(null);
+    setChatAttachment(null);
     if (composerTextareaRef.current) {
       composerTextareaRef.current.style.height = "auto";
     }
 
     try {
-      if (activeChat.type === "peer") {
+      if (mediaId) {
+        const token = await getToken();
+        if (!token) throw new Error("Sign in again to send this attachment.");
+        const response = await fetch("/api/mobile", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            action: activeChat.type === "peer" ? "direct-message" : "group-message",
+            ...(activeChat.type === "peer"
+              ? { conversationId: activeChat.id }
+              : { group: activeChat.id }),
+            content,
+            attachmentId: mediaId,
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Attachment could not be sent.");
+        await broadcastChatMessage(activeChat.id, result.message);
+      } else if (activeChat.type === "peer") {
         const newMsg = await sendDirectMessageServerFn({
           data: {
             conversationId: activeChat.id,
@@ -734,6 +799,44 @@ export function CommunityPage() {
       }
     } catch (err: any) {
       toast.error(err?.message || "Message delivery failed");
+    }
+  }
+
+  async function uploadChatAttachment(file?: File) {
+    if (!file || !activeChat) return;
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error("Choose a chat file smaller than 3 MB.");
+      return;
+    }
+    setIsUploadingChatAttachment(true);
+    const form = new FormData();
+    form.set("file", file);
+    form.set("target", activeChat.id);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Sign in again to attach a file.");
+      const response = await fetch("/api/study-media", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "File could not be attached.");
+      setChatAttachment({
+        id: result.id,
+        title: result.title || file.name,
+        mime: result.mime || file.type,
+        bytes: result.bytes || file.size,
+      });
+      setSelectedMaterial(null);
+      setIsAttachPickerOpen(false);
+      toast.success("Attachment ready to send.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "File could not be attached.");
+    } finally {
+      setIsUploadingChatAttachment(false);
+      if (chatFileInputRef.current) chatFileInputRef.current.value = "";
+      if (chatCameraInputRef.current) chatCameraInputRef.current.value = "";
     }
   }
 
@@ -888,6 +991,21 @@ export function CommunityPage() {
       data-chat-active={Boolean(activeChat)}
       className="native-peers-page app-peer-workspace flex min-h-0 h-full max-h-full flex-1 w-full max-w-[1440px] mx-auto overflow-hidden rounded-none sm:rounded-3xl border-y sm:border border-border/80 bg-card shadow-lg font-sans relative"
     >
+      <input
+        ref={chatFileInputRef}
+        type="file"
+        accept="application/pdf,image/*"
+        className="hidden"
+        onChange={(event) => void uploadChatAttachment(event.currentTarget.files?.[0])}
+      />
+      <input
+        ref={chatCameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(event) => void uploadChatAttachment(event.currentTarget.files?.[0])}
+      />
       {/* ========================================================================= */}
       {/* LEFT SIDEBAR: Conversations List (Telegram Style) */}
       {/* ========================================================================= */}
@@ -1139,8 +1257,8 @@ export function CommunityPage() {
         {activeChat ? (
           <>
             {/* Active Chat Header */}
-            <div className="p-3 border-b border-border/70 flex items-center justify-between gap-2 bg-card shrink-0 z-20">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div className="app-peer-active-header p-3 border-b border-border/70 flex items-center justify-between gap-2 bg-card shrink-0 z-20">
+              <div className="app-peer-active-identity flex items-center gap-2.5 min-w-0">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -1152,7 +1270,7 @@ export function CommunityPage() {
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-xs sm:text-sm text-foreground truncate">
+                    <h3 className="app-peer-active-name font-bold text-xs sm:text-sm text-foreground truncate">
                       {activeChat.title}
                     </h3>
                     {activeChat.type === "group" && (
@@ -1161,21 +1279,21 @@ export function CommunityPage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className="app-peer-active-subtitle text-[11px] text-muted-foreground truncate">
                     {activeChat.subtitle || "Active peer"}
                   </p>
                 </div>
               </div>
 
               {/* Header Actions */}
-              <div className="flex items-center gap-1.5">
+              <div className="app-peer-active-actions flex items-center gap-1.5">
                 <Button
                   size="sm"
                   onClick={() => setIsHostBattleOpen(true)}
                   aria-label={
                     activeChat.type === "group" ? "Start a study battle" : "Challenge to 1v1 battle"
                   }
-                  className="h-8 gap-1.5 rounded-full bg-forest px-3 text-xs font-semibold text-white hover:bg-ink lift press shadow-xs"
+                  className="app-peer-action app-peer-action-battle h-8 gap-1.5 rounded-full bg-forest px-3 text-xs font-semibold text-white hover:bg-ink lift press shadow-xs"
                 >
                   <Swords className="size-3.5 text-brass-soft" />
                   <span>{activeChat.type === "group" ? "Battle" : "Challenge"}</span>
@@ -1186,7 +1304,7 @@ export function CommunityPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => setIsAddMemberOpen(true)}
-                    className="h-8 rounded-full text-xs font-semibold gap-1 border-primary/40 text-primary hover:bg-primary/10"
+                    className="app-peer-action app-peer-action-member h-8 rounded-full text-xs font-semibold gap-1 border-primary/40 text-primary hover:bg-primary/10"
                   >
                     <UserPlus className="size-3.5" />
                     <span>Add Member</span>
@@ -1197,10 +1315,11 @@ export function CommunityPage() {
                   size="sm"
                   variant="outline"
                   onClick={() => setIsAttachMaterialOpen(true)}
-                  className="h-8 rounded-full text-xs font-semibold gap-1"
+                  aria-label="Attach material"
+                  className="app-peer-action app-peer-action-attach h-8 rounded-full text-xs font-semibold gap-1"
                 >
                   <BookOpen className="size-3.5" />
-                  <span className="hidden sm:inline">Attach Material</span>
+                  <span>Attach Material</span>
                 </Button>
               </div>
             </div>
@@ -1212,7 +1331,7 @@ export function CommunityPage() {
                 const el = event.currentTarget;
                 setShowLatestMessage(el.scrollHeight - el.scrollTop - el.clientHeight > 100);
               }}
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth p-3.5 space-y-3 bg-secondary/10 [scrollbar-width:thin]"
+              className="app-peer-message-list flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth p-3.5 space-y-3 bg-secondary/10 [scrollbar-width:thin]"
             >
               {chatMessages.length === 0 ? (
                 <div className="py-16 text-center flex flex-col items-center">
@@ -1269,7 +1388,7 @@ export function CommunityPage() {
                         setSelectedMessageForMenu(msg);
                       }}
                       className={cn(
-                        "flex flex-col max-w-[85%] sm:max-w-[72%] transition-all",
+                        "app-peer-message-row flex flex-col max-w-[85%] sm:max-w-[72%] transition-all",
                         isMe ? "ml-auto items-end" : "mr-auto items-start",
                       )}
                     >
@@ -1297,7 +1416,7 @@ export function CommunityPage() {
                       <div
                         onClick={() => setSelectedMessageForMenu(msg)}
                         className={cn(
-                          "rounded-2xl px-3.5 py-2 text-xs shadow-xs leading-relaxed space-y-1.5 cursor-pointer relative",
+                          "app-peer-message-bubble rounded-2xl px-3.5 py-2 text-xs shadow-xs leading-relaxed space-y-1.5 cursor-pointer relative",
                           isMe
                             ? "bg-primary text-primary-foreground rounded-br-xs"
                             : isBossAi
@@ -1391,7 +1510,7 @@ export function CommunityPage() {
             </div>
 
             {isDirect && (directRequest === "incoming" || directRequest === "outgoing") && (
-              <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2 text-sm">
+              <div className="app-peer-request-banner flex items-center justify-between gap-3 border-t border-border px-4 py-2 text-sm">
                 <span>
                   {directRequest === "incoming"
                     ? "Accept this message request to reply."
@@ -1501,6 +1620,20 @@ export function CommunityPage() {
               })()}
 
               <div className="app-peer-compose-input">
+                {chatAttachment && (
+                  <div className="app-peer-attachment-preview" role="status">
+                    <FileText aria-hidden="true" />
+                    <span title={chatAttachment.title}>{chatAttachment.title}</span>
+                    <button
+                      type="button"
+                      aria-label="Remove attachment"
+                      onClick={() => setChatAttachment(null)}
+                      disabled={isUploadingChatAttachment}
+                    >
+                      <X aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
                 <textarea
                   ref={composerTextareaRef}
                   disabled={
@@ -1530,8 +1663,13 @@ export function CommunityPage() {
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => setIsAttachMaterialOpen(true)}
-                      title="Attach academic material from library"
+                      onClick={() => setIsAttachPickerOpen(true)}
+                      title="Attach a file, photo, or course material"
+                      aria-label="Attach a file, photo, or course material"
+                      disabled={
+                        isUploadingChatAttachment ||
+                        (isDirect && (directRequest === "incoming" || directRequest === "outgoing"))
+                      }
                       className="size-7.5 rounded-full grid place-items-center text-muted-foreground hover:text-foreground hover:bg-secondary"
                     >
                       <Paperclip className="size-4" />
@@ -1545,7 +1683,12 @@ export function CommunityPage() {
                           ? "Start a study battle"
                           : `Challenge ${activeChat.title} to 1v1 battle`
                       }
-                      aria-label="Start a study battle"
+                      aria-label={
+                        activeChat.type === "group"
+                          ? "Start a study battle"
+                          : `Challenge ${activeChat.title} to 1v1 battle`
+                      }
+                      disabled={isUploadingChatAttachment}
                       className="press size-7.5 rounded-full grid place-items-center text-brass hover:bg-brass-soft transition-colors"
                     >
                       <Swords className="size-4" />
@@ -1555,11 +1698,15 @@ export function CommunityPage() {
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      disabled={!messageInput.trim() && !selectedMaterial}
+                      disabled={
+                        (!messageInput.trim() && !selectedMaterial && !chatAttachment) ||
+                        isUploadingChatAttachment ||
+                        (isDirect && (directRequest === "incoming" || directRequest === "outgoing"))
+                      }
                       onClick={() => handleSendMessage()}
                       className={cn(
                         "size-7.5 rounded-full grid place-items-center transition-all",
-                        messageInput.trim() || selectedMaterial
+                        messageInput.trim() || selectedMaterial || chatAttachment
                           ? "bg-primary text-primary-foreground hover:bg-primary/90"
                           : "text-muted-foreground opacity-40 cursor-not-allowed",
                       )}
@@ -1889,36 +2036,110 @@ export function CommunityPage() {
       <Dialog open={isAttachMaterialOpen} onOpenChange={setIsAttachMaterialOpen}>
         <DialogContent className="max-w-md rounded-3xl p-5 border-border bg-card">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <BookOpen className="size-4 text-primary" /> Share Material in Chat
+            <DialogTitle className="text-lg font-semibold flex items-center gap-2">
+              <BookOpen className="size-5 text-primary" /> Choose a course material
             </DialogTitle>
           </DialogHeader>
 
-          <div className="max-h-60 overflow-y-auto space-y-1.5 mt-2 pr-1 text-xs">
-            {availableMaterials.length === 0 ? (
-              <p className="py-6 text-center text-muted-foreground">No library documents found.</p>
+          <label className="native-search app-peer-material-search">
+            <Search aria-hidden="true" />
+            <input
+              value={materialSearch}
+              onChange={(event) => setMaterialSearch(event.target.value)}
+              placeholder="Search title, course or school"
+              aria-label="Search course materials"
+            />
+          </label>
+          <div className="app-peer-material-options max-h-[52dvh] overflow-y-auto space-y-2 mt-2 pr-1">
+            {filteredChatMaterials.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                {materialSearch ? "No materials match that search." : "No library documents found."}
+              </p>
             ) : (
-              availableMaterials.map((mat: any) => (
-                <div
+              filteredChatMaterials.map((mat: any) => (
+                <button
+                  type="button"
                   key={mat.id}
                   onClick={() => {
                     setSelectedMaterial({ id: mat.id, title: mat.title, course: mat.course });
+                    setChatAttachment(null);
                     setIsAttachMaterialOpen(false);
+                    setMaterialSearch("");
                     toast.success(`Attached "${mat.title}"`);
                   }}
-                  className="p-2.5 rounded-xl border border-border hover:border-primary cursor-pointer transition-all flex items-center justify-between"
+                  className="app-peer-material-option"
                 >
+                  <span className="app-peer-material-icon">
+                    <FileText aria-hidden="true" />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-xs truncate">{mat.title}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">{mat.course}</p>
+                    <strong>{mat.title}</strong>
+                    <span>{mat.course_code || mat.course || mat.institution}</span>
                   </div>
-                  <Button size="sm" variant="outline" className="h-6 text-[10px] rounded-full">
-                    Select
-                  </Button>
-                </div>
+                  <Plus aria-hidden="true" />
+                </button>
               ))
             )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isAttachPickerOpen} onOpenChange={setIsAttachPickerOpen}>
+        <DialogContent className="app-peer-attach-sheet max-w-md rounded-3xl p-5 border-border bg-card">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl font-normal">
+              Bring your material
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+              Share a document, a photo, or a course resource in this conversation.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="app-peer-attach-options">
+            <button
+              type="button"
+              onClick={() => chatFileInputRef.current?.click()}
+              disabled={isUploadingChatAttachment}
+            >
+              <span>
+                <Upload aria-hidden="true" />
+              </span>
+              <strong>Upload a file</strong>
+              <small>PDF or image · up to 3 MB</small>
+              <ChevronRight aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => chatCameraInputRef.current?.click()}
+              disabled={isUploadingChatAttachment}
+            >
+              <span>
+                <Camera aria-hidden="true" />
+              </span>
+              <strong>Take a photo</strong>
+              <small>A page, diagram, or written question</small>
+              <ChevronRight aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAttachPickerOpen(false);
+                setIsAttachMaterialOpen(true);
+              }}
+              disabled={isUploadingChatAttachment}
+            >
+              <span>
+                <BookOpen aria-hidden="true" />
+              </span>
+              <strong>Course library</strong>
+              <small>Notes and past questions</small>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          </div>
+          {isUploadingChatAttachment && (
+            <p className="text-sm text-muted-foreground" role="status">
+              Uploading your attachment…
+            </p>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -1964,3 +2185,4 @@ export function CommunityPage() {
 }
 
 export default CommunityPage;
+
