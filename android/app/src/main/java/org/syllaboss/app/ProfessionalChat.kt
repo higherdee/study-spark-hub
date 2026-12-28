@@ -125,7 +125,7 @@ import org.json.JSONObject
             Box { IconButton(onClick={navigationOpen=true},modifier=Modifier.size(44.dp)) { Icon(Icons.Outlined.Menu,"App navigation") }; DropdownMenu(expanded=navigationOpen,onDismissRequest={navigationOpen=false}) { listOf("Today","Library","Boss AI","Peers","Your space").forEachIndexed { index,label -> DropdownMenuItem(text={Text(label)},onClick={navigationOpen=false;navigate(index)}) } } }
             OfficialMark(if(compactHeader) 32.dp else 38.dp)
             Column(Modifier.weight(1f).widthIn(min=0.dp)) { Text("Boss AI",fontFamily=WebsiteDisplay,fontSize=if(compactHeader) 21.sp else 25.sp,maxLines=1);Text(if(chat.threadId==null) "Your study partner" else chat.title,fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis) }
-            val openHistory = {
+            val openHistory: () -> Unit = {
                 if(userId==null) signIn() else {
                     showHistory=true;loadingHistory=true
                     scope.launch {try {val a=StudyApi.call("conversations").getJSONArray("conversations");histories=(0 until a.length()).map {a.getJSONObject(it)}}catch(e:Exception){chat.error=e.message}finally{loadingHistory=false}}
