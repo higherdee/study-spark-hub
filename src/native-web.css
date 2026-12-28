@@ -2646,6 +2646,13 @@ select:focus-visible {
   max-width: 900px;
   margin-inline: auto;
 }
+.app-boss-disclaimer {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
 .app-study-actions {
   display: flex;
   gap: 6px;
@@ -3154,3 +3161,380 @@ select:focus-visible {
     animation: none;
   }
 }
+
+/* Peer chat follows the native Android conversation: a clear title row,
+   full size actions, readable bubbles and a composer that stays above the keyboard. */
+.app-peer-active-header {
+  min-height: 76px;
+  padding: 12px 20px;
+  background: var(--background) !important;
+}
+.app-peer-active-identity {
+  flex: 1 1 auto;
+}
+.app-peer-active-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.app-peer-active-subtitle {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.app-peer-active-actions {
+  flex: 0 0 auto;
+}
+.app-peer-active-actions .app-peer-action {
+  min-height: 44px;
+  border-radius: 999px;
+  padding-inline: 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.app-peer-active-actions .app-peer-action-battle {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.app-peer-active-actions .app-peer-action-attach {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--foreground);
+}
+.app-peer-message-list {
+  padding: 20px clamp(16px, 3vw, 32px) !important;
+  background: var(--background) !important;
+}
+.app-peer-message-row {
+  width: min(100%, 760px);
+}
+.app-peer-message-bubble {
+  max-width: min(100%, 400px);
+  border-radius: 20px !important;
+  padding: 13px 16px !important;
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+  box-shadow: none !important;
+}
+.app-peer-message-bubble.rounded-br-xs {
+  border-bottom-right-radius: 6px !important;
+  background: var(--native-sage) !important;
+  color: var(--foreground) !important;
+}
+.app-peer-message-bubble.rounded-bl-xs {
+  border-bottom-left-radius: 6px !important;
+}
+.app-peer-request-banner {
+  min-height: 56px;
+  padding: 10px 20px;
+  color: var(--muted-foreground);
+  background: var(--surface-container-low);
+  font-size: 13px;
+}
+.app-peer-request-banner button {
+  min-height: 42px;
+  border-radius: 14px;
+}
+.native-app :is(button, a, [role="button"]):focus-visible,
+.native-app :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.app-peer-compose-input {
+  margin: 8px 12px max(10px, env(safe-area-inset-bottom, 0px));
+  padding: 10px 12px !important;
+  border-radius: 24px !important;
+  background: var(--surface-container) !important;
+}
+.app-peer-compose-input textarea {
+  font-size: 16px !important;
+}
+.app-peer-compose-input button {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+.app-peer-attachment-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 2px 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 14px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.app-peer-attachment-preview > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.app-peer-attachment-preview > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.app-peer-attachment-preview button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+}
+.app-peer-attachment-preview button svg {
+  width: 18px;
+  height: 18px;
+}
+.app-peer-material-search {
+  margin-top: 8px;
+}
+.app-peer-material-options {
+  display: grid;
+  align-content: start;
+}
+.app-peer-material-option {
+  display: flex;
+  width: 100%;
+  min-height: 68px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: transparent;
+  text-align: left;
+  transition:
+    border-color 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+.app-peer-material-option:hover {
+  border-color: var(--primary);
+  background: var(--surface-container);
+}
+.app-peer-material-option .app-peer-material-icon {
+  display: grid;
+  width: 40px;
+  height: 44px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--native-sage);
+  color: var(--primary);
+}
+.app-peer-material-option .app-peer-material-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.app-peer-material-option > div {
+  min-width: 0;
+}
+.app-peer-material-option strong,
+.app-peer-material-option span:not(.app-peer-material-icon) {
+  display: block;
+}
+.app-peer-material-option strong {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-peer-material-option > div > span {
+  margin-top: 3px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.app-peer-material-option > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.app-peer-attach-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.app-peer-attach-options button {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 20px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--surface-container);
+  text-align: left;
+  transition:
+    background-color 160ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+.app-peer-attach-options button:hover {
+  background: var(--surface-container-high);
+}
+.app-peer-attach-options button > span {
+  display: grid;
+  grid-row: 1 / 3;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--background);
+  color: var(--primary);
+}
+.app-peer-attach-options button > span svg {
+  width: 21px;
+  height: 21px;
+}
+.app-peer-attach-options strong {
+  align-self: end;
+  font-size: 14px;
+  font-weight: 600;
+}
+.app-peer-attach-options small {
+  align-self: start;
+  margin-top: 3px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.app-peer-attach-options button > svg {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  width: 19px;
+  height: 19px;
+  color: var(--muted-foreground);
+}
+.app-boss-header-mark {
+  background: var(--native-sage) !important;
+}
+.native-ai-page .native-ai-toolbar {
+  min-height: 68px;
+  padding-inline: clamp(12px, 2vw, 24px);
+  border-bottom: 1px solid var(--border);
+  background: var(--background) !important;
+}
+.native-ai-page .native-ai-toolbar .app-boss-header-mark svg {
+  width: 28px;
+  height: 28px;
+}
+.native-ai-page .app-boss-compose {
+  padding-inline: clamp(12px, 2vw, 24px);
+}
+.native-ai-page .app-boss-input {
+  border-radius: 24px;
+  background: var(--surface-container);
+}
+.native-ai-page .app-boss-input:focus-within,
+.app-peer-compose-input:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--ring) 30%, transparent);
+  outline-offset: 2px;
+}
+.native-ai-page .app-boss-starters button,
+.app-peer-active-actions .app-peer-action,
+.app-peer-compose-input button {
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+.native-app :is(button, a, [role="button"]):active {
+  transform: scale(0.98);
+}
+@media (max-width: 699px) {
+  .app-peer-active-header {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .app-peer-active-identity {
+    gap: 4px !important;
+    min-width: 0;
+  }
+  .app-peer-active-name {
+    font-size: 17px;
+  }
+  .app-peer-active-actions {
+    gap: 6px !important;
+  }
+  .app-peer-active-actions .app-peer-action {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+  .app-peer-action-member {
+    display: none !important;
+  }
+  .app-peer-message-list {
+    padding: 16px 14px !important;
+  }
+  .app-peer-message-bubble {
+    max-width: min(100%, 340px);
+    padding: 12px 14px !important;
+    font-size: 15px !important;
+  }
+  .app-peer-compose-input {
+    margin-inline: 8px;
+  }
+  .native-ai-page .app-boss-compose {
+    padding-inline: 12px;
+  }
+  .native-ai-page .app-boss-welcome {
+    padding-inline: 20px;
+  }
+  .app-peer-attach-sheet {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(90dvh, 720px) !important;
+    transform: none !important;
+    overflow-y: auto;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 28px 28px 0 0 !important;
+  }
+}
+@media (max-width: 390px) {
+  .app-peer-active-actions .app-peer-action {
+    width: 44px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .app-peer-active-actions .app-peer-action span {
+    display: none;
+  }
+  .app-peer-active-actions .app-peer-action svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 699px) {
+  .native-app :is(input:not([type]), input[type="text"], input[type="search"], textarea, select) {
+    font-size: max(16px, 1em);
+  }
+}
+@media (hover: hover) {
+  .app-peer-active-actions .app-peer-action-attach:hover {
+    background: var(--surface-container) !important;
+  }
+  .app-peer-message-bubble {
+    cursor: default;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .native-app :is(button, a, [role="button"]),
+  .app-peer-active-actions .app-peer-action {
+    transition: none !important;
+  }
+  .native-app :is(button, a, [role="button"]):active {
+    transform: none;
+  }
+}
+
