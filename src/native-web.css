@@ -2417,9 +2417,41 @@ select:focus-visible {
   }
 }
 .native-membership-panel {
+  box-sizing: border-box;
+  width: min(calc(100vw - 32px), 560px) !important;
+  max-width: 560px !important;
+  max-height: min(92dvh, 900px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
   background: var(--background);
   border-radius: 28px;
   box-shadow: none;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.native-membership-panel > * {
+  min-width: 0;
+}
+.native-membership-panel > button:last-child {
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  border-radius: 50% !important;
+}
+.native-membership-panel > :is(div, section) {
+  max-width: 100%;
+}
+.native-membership-panel .grid.grid-cols-2,
+.native-membership-panel .grid.grid-cols-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.native-membership-panel :is(button, a) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.native-membership-panel .text-sm {
+  line-height: 1.5;
 }
 .native-membership-panel h2 {
   font-family: var(--font-display);
@@ -2440,17 +2472,28 @@ select:focus-visible {
 }
 @media (max-width: 699px) {
   .native-membership-panel {
-    top: 0;
-    left: 0;
-    transform: none;
-    width: 100%;
-    max-width: none;
-    min-height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
-    padding: calc(28px + env(safe-area-inset-top, 0px)) 24px
-      calc(28px + env(safe-area-inset-bottom, 0px));
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    max-height: min(94dvh, 900px) !important;
+    margin: 0 !important;
+    transform: none !important;
+    border-radius: 26px 26px 0 0 !important;
+    padding: 26px 18px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
     align-content: start;
+    background: var(--background) !important;
+  }
+  .native-membership-panel .grid.grid-cols-2,
+  .native-membership-panel .grid.grid-cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .native-membership-panel [class*="flex gap-2"] {
+    flex-wrap: wrap;
+  }
+  .native-membership-panel [class*="flex gap-2"] > button {
+    flex: 1 1 100%;
   }
 }
 .native-my-uploads {
@@ -3159,6 +3202,146 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .app-boss-welcome {
     animation: none;
+  }
+}
+
+/* Keep the chat navigation control at its intended 44px size. Shared app
+   button rules can otherwise stretch the icon into a large floating pill. */
+.native-ai-toolbar button[aria-label="App navigation"] {
+  display: grid !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  flex: 0 0 44px;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  color: var(--foreground) !important;
+}
+.native-ai-toolbar button[aria-label="App navigation"] svg {
+  width: 20px;
+  height: 20px;
+}
+.native-ai-toolbar > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.native-ai-toolbar > div:last-child {
+  flex: 0 0 auto;
+}
+
+/* Battle setup and arena use a real mobile sheet, with their controls kept
+   inside the viewport while the configuration or match content scrolls. */
+.app-battle-dialog {
+  width: min(100% - 24px, 768px) !important;
+  padding: 6px !important;
+  border-radius: 28px !important;
+}
+.app-battle-shell {
+  min-height: 0;
+  border-radius: 22px !important;
+}
+.app-battle-header {
+  padding: 18px 22px !important;
+}
+.app-battle-body {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.app-battle-footer {
+  padding: 14px 22px !important;
+}
+.app-battle-body :is(input, textarea, select) {
+  min-height: 44px;
+  font-size: 16px;
+}
+.app-battle-body button {
+  touch-action: manipulation;
+}
+.app-battle-body :is(button, [role="button"]) {
+  min-height: 42px;
+}
+.app-battle-body button svg {
+  flex-shrink: 0;
+}
+.app-battle-footer > button {
+  min-height: 48px;
+  border-radius: 16px;
+}
+.app-battle-arena-dialog {
+  width: min(100% - 24px, 960px) !important;
+}
+.app-battle-lobby {
+  width: min(100%, 420px);
+  border: 1px solid color-mix(in srgb, var(--brand) 24%, transparent);
+  border-radius: 24px !important;
+  box-shadow: 0 12px 34px rgb(8 28 20 / 18%);
+}
+.app-battle-lobby > div:last-child button {
+  min-height: 44px;
+}
+
+@media (max-width: 699px) {
+  .app-battle-dialog {
+    position: fixed !important;
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: min(94dvh, 900px) !important;
+    margin: 0 !important;
+    transform: none !important;
+    border-radius: 26px 26px 0 0 !important;
+    padding: 5px 5px 0 !important;
+  }
+  .app-battle-lobby {
+    width: 100%;
+  }
+  .app-battle-shell {
+    max-height: calc(94dvh - 5px) !important;
+    border-radius: 21px 21px 0 0 !important;
+  }
+  .app-battle-header {
+    gap: 10px !important;
+    padding: 16px 14px 14px !important;
+  }
+  .app-battle-header > div:first-child {
+    gap: 10px !important;
+  }
+  .app-battle-header .font-display {
+    font-size: 21px !important;
+  }
+  .app-battle-header p {
+    max-width: 36ch;
+    line-height: 1.45;
+  }
+  .app-battle-body {
+    padding: 14px !important;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+    gap: 14px !important;
+  }
+  .app-battle-body > div {
+    min-width: 0;
+  }
+  .app-battle-body .grid.grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .app-battle-body .flex.items-center.gap-1\.5 {
+    flex-wrap: wrap;
+  }
+  .app-battle-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    gap: 10px !important;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    background: var(--background) !important;
+  }
+  .app-battle-footer > button {
+    min-width: 0;
+    flex: 1 1 auto;
   }
 }
 
