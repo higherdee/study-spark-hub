@@ -2151,6 +2151,16 @@ export function CommunityPage() {
           groupId={activeChat.id}
           groupTitle={activeChat.title}
           isDirectPeer={activeChat.type !== "group"}
+          peerUser={
+            activeChat.type === "peer" && activeChat.peerId
+              ? {
+                  id: activeChat.peerId,
+                  fullName: activeChat.title.replace(/^@/, ""),
+                  username: activeChat.title.replace(/^@/, ""),
+                  avatarUrl: activeChat.avatarUrl,
+                }
+              : undefined
+          }
           currentUser={{
             id: user?.id || "",
             fullName: "Student",
