@@ -160,6 +160,8 @@ export function BossComposer({
           </button>
         </div>
       </div>
+      <p className="app-boss-disclaimer">AI can make mistakes. Check important answers.</p>
     </div>
   );
 }
+
