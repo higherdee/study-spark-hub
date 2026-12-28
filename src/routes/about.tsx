@@ -13,7 +13,10 @@ export const Route = createFileRoute("/about")({
       },
       { property: "og:title", content: "About Syllaboss — Nigerian University Academic Platform" },
       { property: "og:description", content: "Our mission to democratize higher education study materials across Nigeria." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://syllaboss.org/about" },
     ],
+    links: [{ rel: "canonical", href: "https://syllaboss.org/about" }],
   }),
   component: AboutPage,
 });

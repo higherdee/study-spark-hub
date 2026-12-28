@@ -1,15 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NativeWelcome } from "@/components/native-web/screens";
+import { PublicHome } from "@/components/public-home";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Syllaboss — Your study space" },
+      { title: "Syllaboss | Study Materials, Past Questions & AI Study Help" },
       {
         name: "description",
-        content:
-          "Your courses, in good company. Find materials, study with Boss AI and learn with your peers.",
+        content: "Find Nigerian university lecture notes and past questions. Study with Boss AI, learn with your peers and keep your progress in one place.",
       },
+      { property: "og:title", content: "Syllaboss | Study Materials, Past Questions & AI Study Help" },
+      { property: "og:description", content: "Find Nigerian university lecture notes and past questions. Study with Boss AI, learn with your peers and keep your progress in one place." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://syllaboss.org/" },
+      { name: "twitter:title", content: "Syllaboss | Study Materials, Past Questions & AI Study Help" },
+      { name: "twitter:description", content: "Find course materials, get study help and learn with your peers." },
     ],
+    links: [{ rel: "canonical", href: "https://syllaboss.org/" }],
   }),
-  component: NativeWelcome,
+  component: PublicHome,
 });

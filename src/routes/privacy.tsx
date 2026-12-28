@@ -13,7 +13,10 @@ export const Route = createFileRoute("/privacy")({
       },
       { property: "og:title", content: "Privacy Policy — Syllaboss" },
       { property: "og:description", content: "Syllaboss user data protection and privacy policies." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://syllaboss.org/privacy" },
     ],
+    links: [{ rel: "canonical", href: "https://syllaboss.org/privacy" }],
   }),
   component: PrivacyPage,
 });

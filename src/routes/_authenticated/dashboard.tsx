@@ -45,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { property: "og:description", content: "Your Syllaboss student dashboard." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex,nofollow" },
     ],
   }),
   component: DashboardLayout,

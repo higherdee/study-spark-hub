@@ -17,7 +17,10 @@ export const Route = createFileRoute("/contact")({
       },
       { property: "og:title", content: "Contact Us — Syllaboss" },
       { property: "og:description", content: "Direct support and inquiry channels for students and universities." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://syllaboss.org/contact" },
     ],
+    links: [{ rel: "canonical", href: "https://syllaboss.org/contact" }],
   }),
   component: ContactPage,
 });

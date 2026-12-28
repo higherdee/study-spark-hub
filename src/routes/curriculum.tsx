@@ -7,14 +7,17 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/curriculum")({
   head: () => ({
     meta: [
-      { title: "Nigerian University Academic Curriculum & Syllabus Guide — Syllaboss" },
+      { title: "Nigerian University Course Outlines & Syllabus Guide | Syllaboss" },
       {
         name: "description",
-        content: "Explore the official NUC CCMAS undergraduate syllabus outlines, course specifications, recommended textbooks, and faculty academic standards across Nigerian universities.",
+        content: "Explore course outlines, common syllabus topics and recommended reading for Nigerian university students. Confirm course requirements with your institution.",
       },
-      { property: "og:title", content: "Academic Curriculum & Syllabus Directory — Syllaboss" },
-      { property: "og:description", content: "Comprehensive syllabus guides and course specifications for Nigerian university degrees." },
+      { property: "og:title", content: "Nigerian University Course Outlines & Syllabus Guide | Syllaboss" },
+      { property: "og:description", content: "Explore course outlines, common syllabus topics and recommended reading for Nigerian university students." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://syllaboss.org/curriculum" },
     ],
+    links: [{ rel: "canonical", href: "https://syllaboss.org/curriculum" }],
   }),
   component: CurriculumPage,
 });
@@ -35,7 +38,7 @@ const CURRICULUM_DATA: CourseDetail[] = [
     title: "Communication in English",
     faculty: "General Studies",
     level: "100L",
-    overview: "Official foundational NUC CCMAS syllabus on listening comprehension, phonetics, grammar mechanics, academic essay structuring, and citation methods.",
+    overview: "An example course outline covering listening comprehension, phonetics, grammar, academic writing, and citation methods.",
     topics: ["Oral English & Phonetics", "Listening Comprehension Techniques", "Sentence Structure & Concord", "Reading & Summarization", "Paragraph & Essay Development"],
     recommendedBooks: ["Effective Communication in English for Universities — Ogbulogo", "English for Academic Purposes — Babatunde"],
   },
@@ -157,13 +160,13 @@ function CurriculumPage() {
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-border text-xs font-semibold text-forest shadow-xs">
             <Layers className="size-3.5 text-brass" />
-            <span className="eyebrow text-forest">NUC CCMAS National Benchmarks</span>
+            <span className="eyebrow text-forest">Course topics and reading guide</span>
           </div>
           <h1 className="font-display text-3xl sm:text-5xl font-normal tracking-tight text-ink">
-            Nigerian University Academic Curriculum & Syllabus Index
+            Nigerian University Course Outlines & Syllabus Guide
           </h1>
           <p className="text-sm text-ink-soft leading-relaxed">
-            Standard syllabus topics, theoretical concepts, and core reading references approved for undergraduate degrees across federal, state, and private Nigerian universities.
+            Explore course topics and reading recommendations for common undergraduate subjects. Course content varies by school, so check your department’s current requirements.
           </p>
         </div>
 

@@ -13,7 +13,10 @@ export const Route = createFileRoute("/terms")({
       },
       { property: "og:title", content: "Terms of Service — Syllaboss" },
       { property: "og:description", content: "Syllaboss platform terms and academic community guidelines." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://syllaboss.org/terms" },
     ],
+    links: [{ rel: "canonical", href: "https://syllaboss.org/terms" }],
   }),
   component: TermsPage,
 });

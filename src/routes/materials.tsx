@@ -9,7 +9,17 @@ export const Route = createFileRoute("/materials")({
     type: z.string().catch("").default(""),
     level: z.string().catch("").default(""),
   }),
-  head: () => ({ meta: [{ title: "The library — Syllaboss" }] }),
+  head: () => ({
+    meta: [
+      { title: "University Study Materials & Past Questions | Syllaboss" },
+      { name: "description", content: "Search the Syllaboss student library for Nigerian university lecture notes, past questions and course resources by school, course code or topic." },
+      { property: "og:title", content: "University Study Materials & Past Questions | Syllaboss" },
+      { property: "og:description", content: "Find lecture notes, past questions and course resources shared for Nigerian university students." },
+      { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://syllaboss.org/materials" },
+    ],
+    links: [{ rel: "canonical", href: "https://syllaboss.org/materials" }],
+  }),
   component: MaterialsPage,
 });
 function MaterialsPage() {
