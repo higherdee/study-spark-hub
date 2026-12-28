@@ -54,7 +54,23 @@ export function SyllaPlusModal({
 }) {
   const { user, getToken } = useAuth();
   const queryClient = useQueryClient();
-  const [country, setCountry] = useState("");
+  const [country, setCountry] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      const saved = localStorage.getItem("syllaboss-billing-country");
+      if (saved && COUNTRY_CODES.includes(saved)) return saved;
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (timezone === "Africa/Lagos") return "NG";
+      const locales = navigator.languages?.length ? navigator.languages : [navigator.language];
+      for (const locale of locales) {
+        const region = new Intl.Locale(locale).region?.toUpperCase();
+        if (region && COUNTRY_CODES.includes(region)) return region;
+      }
+    } catch {
+      // Let the billing catalog provide its country if device hints are unavailable.
+    }
+    return "";
+  });
   const [localFirst, setLocalFirst] = useState(false);
   useEffect(() => {
     const update = () => {
@@ -327,7 +343,16 @@ export function SyllaPlusModal({
               Billing country
               <select
                 value={country}
-                onChange={(event) => setCountry(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setCountry(value);
+                  try {
+                    if (value) localStorage.setItem("syllaboss-billing-country", value);
+                    else localStorage.removeItem("syllaboss-billing-country");
+                  } catch {
+                    // The selected country still applies for this session.
+                  }
+                }}
                 className="min-h-12 w-full rounded-xl border border-input bg-background px-3 text-base"
               >
                 <option value="">Choose your country</option>
@@ -559,3 +584,4 @@ export function SyllaPlusModal({
     </Dialog>
   );
 }
+
