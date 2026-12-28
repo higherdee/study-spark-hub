@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { Button } from "@/components/ui/button";
 
 export type SearchOption = {
@@ -28,8 +29,30 @@ export function SearchSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
-
-
+  const suggestions = useMemo(() => {
+    if (/university|institution|school/i.test(placeholder)) {
+      return [
+        placeholder,
+        "Try “University of Lagos”",
+        "Search by school or polytechnic name",
+        "Find your institution",
+      ];
+    }
+    if (/course|programme|program/i.test(placeholder)) {
+      return [
+        placeholder,
+        "Try “Computer Science” or “MTH 101”",
+        "Search your course or field of study",
+        "Find your programme",
+      ];
+    }
+    return [placeholder];
+  }, [placeholder]);
+  const animatedSearch = useAnimatedSearch({
+    value: open ? query : (value?.label ?? ""),
+    placeholder,
+    suggestions,
+  });
 
   const choose = (option: SearchOption) => {
     onChange(option);
@@ -91,29 +114,38 @@ export function SearchSelect({
   return (
     <div ref={rootRef} className="relative min-w-0">
       {label && (
-        <label htmlFor={id} className="mb-2 block text-xs font-semibold uppercase text-muted-foreground">
+        <label
+          htmlFor={id}
+          className="mb-2 block text-xs font-semibold uppercase text-muted-foreground"
+        >
           {label}
         </label>
       )}
-      <div className="relative">
-        <Search aria-hidden="true" className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div className="search-field-wrap relative">
+        <Search
+          aria-hidden="true"
+          className="search-field-icon absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
         <input
           id={id}
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-options`}
           autoComplete="off"
-          value={open ? query : value?.label ?? ""}
-          placeholder={placeholder}
-          onFocus={() => {
+          value={open ? query : (value?.label ?? "")}
+          {...animatedSearch.inputProps}
+          onFocus={(event) => {
+            animatedSearch.inputProps.onFocus();
             setQuery(value?.label ?? "");
             setOpen(true);
+            event.currentTarget.select?.();
           }}
           onChange={(event) => {
             setQuery(event.target.value);
             setOpen(true);
           }}
           onBlur={() => {
+            animatedSearch.inputProps.onBlur();
             if (query.trim() && !value) {
               commitCurrentQuery();
             }
@@ -129,7 +161,12 @@ export function SearchSelect({
               }
             }
           }}
-          className="h-11 sm:h-12 w-full truncate rounded-xl border border-input bg-background pl-11 pr-20 text-xs sm:text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20"
+          className="search-field-fine h-11 w-full truncate rounded-xl border border-input bg-background pl-11 pr-20 text-xs text-foreground transition sm:h-12 sm:text-sm"
+        />
+        <AnimatedSearchText
+          active={animatedSearch.animating}
+          text={animatedSearch.typed}
+          className="search-typewriter-overlay search-typewriter-overlay--with-icon search-typewriter-overlay--select"
         />
         {value ? (
           <Button
@@ -147,7 +184,10 @@ export function SearchSelect({
             <X className="size-3.5" />
           </Button>
         ) : (
-          <ChevronDown aria-hidden="true" className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <ChevronDown
+            aria-hidden="true"
+            className="absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          />
         )}
       </div>
 
@@ -169,14 +209,24 @@ export function SearchSelect({
                 className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-accent focus:bg-accent focus:outline-none cursor-pointer"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-xs sm:text-sm font-medium text-popover-foreground">{option.label}</span>
-                  {option.meta && <span className="block truncate text-[10px] text-muted-foreground">{option.meta}</span>}
+                  <span className="block truncate text-xs sm:text-sm font-medium text-popover-foreground">
+                    {option.label}
+                  </span>
+                  {option.meta && (
+                    <span className="block truncate text-[10px] text-muted-foreground">
+                      {option.meta}
+                    </span>
+                  )}
                 </span>
-                {value?.label === option.label && <Check className="size-3.5 shrink-0 text-primary" />}
+                {value?.label === option.label && (
+                  <Check className="size-3.5 shrink-0 text-primary" />
+                )}
               </button>
             ))
           ) : (
-            <p className="px-3 py-4 text-center text-xs text-muted-foreground">No matching options</p>
+            <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+              No matching options
+            </p>
           )}
         </div>
       )}

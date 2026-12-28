@@ -55,6 +55,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AiMessageRenderer } from "@/components/ai-message-renderer";
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/lib/profile";
 import {
@@ -249,6 +250,16 @@ function AssistantPage() {
   // Campus Library Picker Modal
   const [isLibraryModalOpen, setIsLibraryModalOpen] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
+  const librarySearchState = useAnimatedSearch({
+    value: librarySearch,
+    placeholder: "Search title, course or school",
+    suggestions: [
+      "Search title, course or school",
+      "Try “CHM 102” or “Organic chemistry”",
+      "Find “MTH 101 calculus notes”",
+      "Search by title, course code or school",
+    ],
+  });
   const [libraryFilter, setLibraryFilter] = useState<string>("all");
 
   // MCQ Configuration & Execution State (Up to 50 questions per sketch & prompt)
@@ -1880,25 +1891,32 @@ function AssistantPage() {
       {/* MODAL: CHOOSE FROM CAMPUS LIBRARY */}
       {/* ========================================================================= */}
       <Dialog open={isLibraryModalOpen} onOpenChange={setIsLibraryModalOpen}>
-        <DialogContent className="max-w-md rounded-3xl p-5 border-border bg-card max-h-[85vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <BookOpen className="size-4.5 text-primary" />
-              Choose from Campus Library
+        <DialogContent className="flex w-[calc(100%-0.75rem)] max-w-md flex-col overflow-hidden rounded-3xl border-border bg-card p-4 max-h-[88dvh] sm:p-5">
+          <DialogHeader className="pr-7 text-left">
+            <DialogTitle className="flex items-center gap-2 text-left text-base font-bold">
+              <BookOpen className="size-4.5 shrink-0 text-primary" />
+              Choose a course material
             </DialogTitle>
           </DialogHeader>
 
-          <div className="relative mt-2">
+          <div className="search-field-wrap relative mt-2">
+            <Search className="search-field-icon pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={librarySearch}
               onChange={(e) => setLibrarySearch(e.target.value)}
-              placeholder="Search course code, title, or textbook..."
-              className="w-full h-9 rounded-xl border border-border/80 bg-secondary/40 px-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-primary"
+              {...librarySearchState.inputProps}
+              aria-label="Search course materials"
+              className="search-field-fine h-11 w-full rounded-2xl border border-border/80 bg-secondary/40 px-3 pl-10 text-sm text-foreground"
+            />
+            <AnimatedSearchText
+              active={librarySearchState.animating}
+              text={librarySearchState.typed}
+              className="search-typewriter-overlay search-typewriter-overlay--with-icon"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto py-1 text-[11px]">
+          <div className="flex items-center gap-1.5 overflow-x-auto py-1 text-[11px] [scrollbar-width:none]">
             {["all", "lecture_note", "past_question", "textbook"].map((ft) => (
               <button
                 key={ft}
@@ -1941,10 +1959,13 @@ function AssistantPage() {
                 <div
                   key={mat.id}
                   onClick={() => selectLibraryMaterial(mat)}
-                  className="p-3 rounded-2xl border border-border/70 bg-card hover:border-primary/50 hover:bg-primary/5 cursor-pointer transition-all flex items-center justify-between gap-2.5 group"
+                  className="p-2.5 sm:p-3 rounded-2xl border border-border/70 bg-card hover:border-primary/50 hover:bg-primary/5 cursor-pointer transition-all flex items-center justify-between gap-2.5 group"
                 >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <FileText className="size-4" />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-xs text-foreground group-hover:text-primary truncate">
+                    <p className="line-clamp-2 font-bold text-xs text-foreground group-hover:text-primary">
                       {mat.title}
                     </p>
                     <p className="text-[11px] text-muted-foreground truncate">
@@ -2273,4 +2294,3 @@ function AssistantPage() {
     </div>
   );
 }
-

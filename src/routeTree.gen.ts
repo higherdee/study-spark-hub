@@ -53,6 +53,7 @@ import { Route as AuthenticatedDashboardLibraryRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardMaterialsRouteImport } from './routes/_authenticated/dashboard.materials'
 import { Route as AuthenticatedDashboardPdfRouteImport } from './routes/_authenticated/dashboard.pdf'
 import { Route as AuthenticatedDashboardPreviewRouteImport } from './routes/_authenticated/dashboard.preview'
+import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardSpaceRouteImport } from './routes/_authenticated/dashboard.space'
 import { Route as AuthenticatedDashboardUploadRouteImport } from './routes/_authenticated/dashboard.upload'
@@ -293,6 +294,12 @@ const AuthenticatedDashboardPreviewRoute =
     path: '/preview',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardProfileRoute =
+  AuthenticatedDashboardProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardSettingsRoute =
   AuthenticatedDashboardSettingsRouteImport.update({
     id: '/settings',
@@ -365,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/dashboard/pdf': typeof AuthenticatedDashboardPdfRoute
   '/dashboard/preview': typeof AuthenticatedDashboardPreviewRoute
+  '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/space': typeof AuthenticatedDashboardSpaceRoute
   '/dashboard/upload': typeof AuthenticatedDashboardUploadRoute
@@ -413,6 +421,7 @@ export interface FileRoutesByTo {
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/dashboard/pdf': typeof AuthenticatedDashboardPdfRoute
   '/dashboard/preview': typeof AuthenticatedDashboardPreviewRoute
+  '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/space': typeof AuthenticatedDashboardSpaceRoute
   '/dashboard/upload': typeof AuthenticatedDashboardUploadRoute
@@ -465,6 +474,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/_authenticated/dashboard/pdf': typeof AuthenticatedDashboardPdfRoute
   '/_authenticated/dashboard/preview': typeof AuthenticatedDashboardPreviewRoute
+  '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/space': typeof AuthenticatedDashboardSpaceRoute
   '/_authenticated/dashboard/upload': typeof AuthenticatedDashboardUploadRoute
@@ -517,6 +527,7 @@ export interface FileRouteTypes {
     | '/dashboard/materials'
     | '/dashboard/pdf'
     | '/dashboard/preview'
+    | '/dashboard/profile'
     | '/dashboard/settings'
     | '/dashboard/space'
     | '/dashboard/upload'
@@ -565,6 +576,7 @@ export interface FileRouteTypes {
     | '/dashboard/materials'
     | '/dashboard/pdf'
     | '/dashboard/preview'
+    | '/dashboard/profile'
     | '/dashboard/settings'
     | '/dashboard/space'
     | '/dashboard/upload'
@@ -616,6 +628,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/materials'
     | '/_authenticated/dashboard/pdf'
     | '/_authenticated/dashboard/preview'
+    | '/_authenticated/dashboard/profile'
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/space'
     | '/_authenticated/dashboard/upload'
@@ -963,6 +976,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardPreviewRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/profile': {
+      id: '/_authenticated/dashboard/profile'
+      path: '/profile'
+      fullPath: '/dashboard/profile'
+      preLoaderRoute: typeof AuthenticatedDashboardProfileRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/settings': {
       id: '/_authenticated/dashboard/settings'
       path: '/settings'
@@ -1034,6 +1054,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardMaterialsRoute: typeof AuthenticatedDashboardMaterialsRoute
   AuthenticatedDashboardPdfRoute: typeof AuthenticatedDashboardPdfRoute
   AuthenticatedDashboardPreviewRoute: typeof AuthenticatedDashboardPreviewRoute
+  AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
   AuthenticatedDashboardSpaceRoute: typeof AuthenticatedDashboardSpaceRoute
   AuthenticatedDashboardUploadRoute: typeof AuthenticatedDashboardUploadRoute
@@ -1051,6 +1072,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardMaterialsRoute: AuthenticatedDashboardMaterialsRoute,
     AuthenticatedDashboardPdfRoute: AuthenticatedDashboardPdfRoute,
     AuthenticatedDashboardPreviewRoute: AuthenticatedDashboardPreviewRoute,
+    AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
     AuthenticatedDashboardSpaceRoute: AuthenticatedDashboardSpaceRoute,
     AuthenticatedDashboardUploadRoute: AuthenticatedDashboardUploadRoute,

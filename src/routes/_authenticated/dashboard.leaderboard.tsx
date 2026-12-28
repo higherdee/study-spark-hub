@@ -6,6 +6,7 @@ import { getLeaderboardServerFn } from "@/lib/upload.functions";
 import { useProfile } from "@/lib/profile";
 import { useAuth } from "@/hooks/use-auth";
 import { NativeLoading, NativePageTitle } from "@/components/native-web/screens";
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { CampusWrappedModal } from "@/components/scholar/campus-wrapped-modal";
 export const Route = createFileRoute("/_authenticated/dashboard/leaderboard")({
   head: () => ({ meta: [{ title: "Campus leaders — Syllaboss" }] }),
@@ -17,6 +18,16 @@ function CampusLeaders() {
   const [filter, setFilter] = useState("Everyone");
   const [query, setQuery] = useState("");
   const [wrapped, setWrapped] = useState(false);
+  const { animating, typed, inputProps } = useAnimatedSearch({
+    value: query,
+    placeholder: "Find a student, campus or course",
+    suggestions: [
+      "Find a student, campus or course",
+      "Search “@username”",
+      "Look up a campus leaderboard",
+      "Find coursemates by course",
+    ],
+  });
   const result = useQuery({
     queryKey: ["leaderboard"],
     queryFn: async () => (await getLeaderboardServerFn()).leaderboard,
@@ -78,9 +89,10 @@ function CampusLeaders() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a student, campus or course"
+          {...inputProps}
           aria-label="Search campus leaders"
         />
+        <AnimatedSearchText active={animating} text={typed} />
       </label>
       {result.isPending ? (
         <NativeLoading />

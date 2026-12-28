@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send, FileText, Search, Users, User, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,6 +35,15 @@ export function ForwardMaterialModal({
   const qc = useQueryClient();
 
   const [search, setSearch] = useState("");
+  const searchState = useAnimatedSearch({
+    value: search,
+    placeholder: "Search peer or group...",
+    suggestions: [
+      "Search peer or group...",
+      "Try “@kemi” or a study group",
+      "Find a coursemate to share with",
+    ],
+  });
   const [note, setNote] = useState("");
   const [selectedTarget, setSelectedTarget] = useState<{
     type: "peer" | "group";
@@ -62,14 +72,16 @@ export function ForwardMaterialModal({
   });
 
   // Filter lists
-  const filteredPeers = conversations.filter((c: any) =>
-    c.peer.full_name.toLowerCase().includes(search.toLowerCase()) ||
-    c.peer.username.toLowerCase().includes(search.toLowerCase())
+  const filteredPeers = conversations.filter(
+    (c: any) =>
+      c.peer.full_name.toLowerCase().includes(search.toLowerCase()) ||
+      c.peer.username.toLowerCase().includes(search.toLowerCase()),
   );
 
-  const filteredGroups = groups.filter((g: any) =>
-    g.name.toLowerCase().includes(search.toLowerCase()) ||
-    (g.course_code && g.course_code.toLowerCase().includes(search.toLowerCase()))
+  const filteredGroups = groups.filter(
+    (g: any) =>
+      g.name.toLowerCase().includes(search.toLowerCase()) ||
+      (g.course_code && g.course_code.toLowerCase().includes(search.toLowerCase())),
   );
 
   async function handleForward() {
@@ -121,20 +133,23 @@ export function ForwardMaterialModal({
             {materialTitle}
           </span>
           {materialCourse && (
-            <span className="text-[11px] text-forest font-sans shrink-0">
-              · {materialCourse}
-            </span>
+            <span className="text-[11px] text-forest font-sans shrink-0">· {materialCourse}</span>
           )}
         </div>
 
         {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
+        <div className="search-field-wrap relative">
+          <Search className="search-field-icon absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search peer or group..."
-            className="pl-8.5 rounded-full text-xs h-8.5 bg-secondary/40 border-border/60"
+            {...searchState.inputProps}
+            className="search-field-fine h-8.5 rounded-full pl-9 text-xs"
+          />
+          <AnimatedSearchText
+            active={searchState.animating}
+            text={searchState.typed}
+            className="search-typewriter-overlay search-typewriter-overlay--compact"
           />
         </div>
 
@@ -260,7 +275,11 @@ export function ForwardMaterialModal({
             onClick={handleForward}
             className="rounded-full bg-brand hover:bg-brand-deep text-white text-xs font-semibold gap-1.5"
           >
-            {forwarding ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
+            {forwarding ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Send className="size-3.5" />
+            )}
             {forwarding ? "Forwarding..." : `Send to ${selectedTarget?.name || "Peer"}`}
           </Button>
         </div>

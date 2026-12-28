@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Ban, Coins, Shield, ShieldOff, Undo2 } from "lucide-react";
+import { Ban, Coins, Search, Shield, ShieldOff, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app-shell";
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,6 +23,16 @@ function AdminUsers() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [q, setQ] = useState("");
+  const searchState = useAnimatedSearch({
+    value: q,
+    placeholder: "Filter users…",
+    suggestions: [
+      "Filter users…",
+      "Try a name, email or @username",
+      "Search by institution or course",
+      "Find a student account",
+    ],
+  });
   const { data = [], isLoading } = useQuery({
     queryKey: ["admin-users"],
     queryFn: async () => {
@@ -45,7 +56,7 @@ function AdminUsers() {
       !q ||
       `${p.full_name ?? ""} ${p.email ?? ""} ${p.institution ?? ""} ${p.course ?? ""}`
         .toLowerCase()
-        .includes(q.toLowerCase())
+        .includes(q.toLowerCase()),
   );
 
   async function toggleAdmin(id: string, isAdmin: boolean) {
@@ -88,12 +99,21 @@ function AdminUsers() {
   return (
     <div>
       <PageHeader eyebrow={`${data.length} registered students`} title="User management">
-        <Input
-          placeholder="Filter users…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="h-9 w-64"
-        />
+        <div className="search-field-wrap relative w-full sm:w-64">
+          <Search className="search-field-icon pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            {...searchState.inputProps}
+            aria-label="Filter users"
+            className="search-field-fine h-9 w-full pl-9 text-sm"
+          />
+          <AnimatedSearchText
+            active={searchState.animating}
+            text={searchState.typed}
+            className="search-typewriter-overlay search-typewriter-overlay--with-icon"
+          />
+        </div>
       </PageHeader>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-card">

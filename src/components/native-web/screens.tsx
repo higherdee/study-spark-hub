@@ -16,6 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { getMaterials, type Material } from "@/integrations/turso/client";
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/lib/profile";
 import { useSharedStudyTimer, milestoneRemaining } from "@/components/study-timer-context";
@@ -271,6 +272,16 @@ export function NativeLibrary({
   const [search, setSearch] = useState(initialQuery);
   const [filter, setFilter] = useState("All materials");
   const { saved, toggle } = useSavedMaterials();
+  const { animating, typed, inputProps } = useAnimatedSearch({
+    value: query,
+    placeholder: "Course, title, or school",
+    suggestions: [
+      "Course, title, or school",
+      "Try “Organic chemistry past questions”",
+      "Search “CHM 102” or “Calculus notes”",
+      "Find materials by course code",
+    ],
+  });
   useEffect(() => {
     const t = setTimeout(() => setSearch(query.trim()), 350);
     return () => clearTimeout(t);
@@ -310,10 +321,11 @@ export function NativeLibrary({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Course, title, or school"
+          {...inputProps}
           aria-label="Search materials"
           type="search"
         />
+        <AnimatedSearchText active={animating} text={typed} />
       </label>
       <div className="native-filter-row" role="group" aria-label="Material filters">
         {["All materials", "Past questions", "Notes", "Saved"].map((f) => (

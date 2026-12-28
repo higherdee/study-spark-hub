@@ -55,6 +55,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AiMessageRenderer } from "@/components/ai-message-renderer";
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/lib/profile";
 import {
@@ -311,6 +312,40 @@ export function CommunityPage() {
 
   // Direct Peer Search
   const [peerSearchQuery, setPeerSearchQuery] = useState("");
+  const mainSearch = useAnimatedSearch({
+    value: searchQuery,
+    placeholder: "Search @username or group",
+    suggestions: [
+      "Search @username or group",
+      "Try “@kemi” or “MTH 101”",
+      "Find a study group by course",
+      "Search coursemates and groups",
+    ],
+  });
+  const addMemberSearchState = useAnimatedSearch({
+    value: addMemberSearch,
+    placeholder: "Search peers by name or @username...",
+    suggestions: [
+      "Search peers by name or @username...",
+      "Try “@tunde” or “Ada”",
+      "Find a coursemate by username",
+    ],
+  });
+  const peerSearchState = useAnimatedSearch({
+    value: peerSearchQuery,
+    placeholder: "Search @username...",
+    suggestions: ["Search @username...", "Try “@chidi”", "Find a coursemate to chat with"],
+  });
+  const materialSearchState = useAnimatedSearch({
+    value: materialSearch,
+    placeholder: "Search title, course or school",
+    suggestions: [
+      "Search title, course or school",
+      "Try “CHM 102” or “Organic chemistry”",
+      "Find “MTH 101 calculus notes”",
+      "Search by title, course code or school",
+    ],
+  });
 
   // Mobile detection
   const [isMobile, setIsMobile] = useState(false);
@@ -658,10 +693,13 @@ export function CommunityPage() {
     return () => window.clearInterval(timer);
   }, [isRecordingVoiceNote]);
 
-  useEffect(() => () => {
-    voiceRecorderRef.current?.stop();
-    voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
-  }, []);
+  useEffect(
+    () => () => {
+      voiceRecorderRef.current?.stop();
+      voiceStreamRef.current?.getTracks().forEach((track) => track.stop());
+    },
+    [],
+  );
 
   // Send or Edit Message in Active Chat
   async function handleSendMessage(e?: React.FormEvent) {
@@ -883,7 +921,9 @@ export function CommunityPage() {
         voiceStreamRef.current = null;
         voiceRecorderRef.current = null;
         if (voiceChunksRef.current.length) {
-          const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+          const blob = new Blob(voiceChunksRef.current, {
+            type: recorder.mimeType || "audio/webm",
+          });
           void uploadChatAttachment(new File([blob], "Voice note.webm", { type: blob.type }));
         }
         voiceChunksRef.current = [];
@@ -1123,9 +1163,10 @@ export function CommunityPage() {
                   setSearchQuery(e.target.value);
                   setPeerSearchQuery(e.target.value);
                 }}
-                placeholder="Search @username or group"
+                {...mainSearch.inputProps}
                 aria-label="Search peers and groups"
               />
+              <AnimatedSearchText active={mainSearch.animating} text={mainSearch.typed} />
             </label>
             <div className="app-peer-sections">
               <button
@@ -1347,7 +1388,9 @@ export function CommunityPage() {
                     )}
                   </div>
                   <p className="app-peer-active-subtitle text-[11px] text-muted-foreground truncate">
-                    {activeChat.type === "peer" ? "Direct message" : activeChat.subtitle || "Study group"}
+                    {activeChat.type === "peer"
+                      ? "Direct message"
+                      : activeChat.subtitle || "Study group"}
                   </p>
                 </div>
               </div>
@@ -1363,7 +1406,9 @@ export function CommunityPage() {
                   className="app-peer-action app-peer-action-battle h-8 gap-1.5 rounded-full bg-forest px-3 text-xs font-semibold text-white hover:bg-ink lift press shadow-xs"
                 >
                   <Swords className="size-3.5 text-brass-soft" />
-                  <span>{activeChat.type === "group" ? "Battle" : isMobile ? "Battles" : "Challenge"}</span>
+                  <span>
+                    {activeChat.type === "group" ? "Battle" : isMobile ? "Battles" : "Challenge"}
+                  </span>
                 </Button>
 
                 {activeChat.type === "group" && (
@@ -1772,7 +1817,8 @@ export function CommunityPage() {
                         disabled={
                           isRecordingVoiceNote ||
                           isUploadingChatAttachment ||
-                          (isDirect && (directRequest === "incoming" || directRequest === "outgoing"))
+                          (isDirect &&
+                            (directRequest === "incoming" || directRequest === "outgoing"))
                         }
                         aria-label="Record a voice note"
                         title="Record a voice note"
@@ -1786,7 +1832,8 @@ export function CommunityPage() {
                         disabled={
                           (!messageInput.trim() && !selectedMaterial && !chatAttachment) ||
                           isUploadingChatAttachment ||
-                          (isDirect && (directRequest === "incoming" || directRequest === "outgoing"))
+                          (isDirect &&
+                            (directRequest === "incoming" || directRequest === "outgoing"))
                         }
                         onClick={() => handleSendMessage()}
                         aria-label="Send message"
@@ -1956,14 +2003,19 @@ export function CommunityPage() {
           </DialogHeader>
 
           <div className="space-y-3 mt-2 text-xs">
-            <div className="relative">
-              <Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
+            <div className="search-field-wrap relative">
+              <Search className="search-field-icon absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={addMemberSearch}
                 onChange={(e) => setAddMemberSearch(e.target.value)}
-                placeholder="Search peers by name or @username..."
-                className="pl-8 text-xs h-8.5 rounded-full"
+                {...addMemberSearchState.inputProps}
+                className="search-field-fine h-8.5 rounded-full pl-9 text-xs"
                 autoFocus
+              />
+              <AnimatedSearchText
+                active={addMemberSearchState.animating}
+                text={addMemberSearchState.typed}
+                className="search-typewriter-overlay search-typewriter-overlay--compact"
               />
             </div>
 
@@ -2028,14 +2080,19 @@ export function CommunityPage() {
           </DialogHeader>
 
           <div className="space-y-3 mt-2 text-xs">
-            <div className="relative">
-              <Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground" />
+            <div className="search-field-wrap relative">
+              <Search className="search-field-icon absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={peerSearchQuery}
                 onChange={(e) => setPeerSearchQuery(e.target.value)}
-                placeholder="Search @username..."
-                className="pl-8 text-xs h-8.5 rounded-full"
+                {...peerSearchState.inputProps}
+                className="search-field-fine h-8.5 rounded-full pl-9 text-xs"
                 autoFocus
+              />
+              <AnimatedSearchText
+                active={peerSearchState.animating}
+                text={peerSearchState.typed}
+                className="search-typewriter-overlay search-typewriter-overlay--compact"
               />
             </div>
 
@@ -2121,8 +2178,8 @@ export function CommunityPage() {
 
       {/* MODAL: Attach Material */}
       <Dialog open={isAttachMaterialOpen} onOpenChange={setIsAttachMaterialOpen}>
-        <DialogContent className="max-w-md rounded-3xl p-5 border-border bg-card">
-          <DialogHeader>
+        <DialogContent className="flex w-[calc(100%-0.75rem)] max-w-md flex-col overflow-hidden rounded-3xl border-border bg-card p-4 max-h-[88dvh] sm:p-5">
+          <DialogHeader className="pr-7 text-left">
             <DialogTitle className="text-lg font-semibold flex items-center gap-2">
               <BookOpen className="size-5 text-primary" /> Choose a course material
             </DialogTitle>
@@ -2133,8 +2190,12 @@ export function CommunityPage() {
             <input
               value={materialSearch}
               onChange={(event) => setMaterialSearch(event.target.value)}
-              placeholder="Search title, course or school"
+              {...materialSearchState.inputProps}
               aria-label="Search course materials"
+            />
+            <AnimatedSearchText
+              active={materialSearchState.animating}
+              text={materialSearchState.typed}
             />
           </label>
           <div className="app-peer-material-options max-h-[52dvh] overflow-y-auto space-y-2 mt-2 pr-1">
@@ -2145,8 +2206,8 @@ export function CommunityPage() {
             ) : (
               filteredChatMaterials.map((mat: any) => (
                 <button
-                  type="button"
                   key={mat.id}
+                  type="button"
                   onClick={() => {
                     setSelectedMaterial({ id: mat.id, title: mat.title, course: mat.course });
                     setChatAttachment(null);
@@ -2163,7 +2224,7 @@ export function CommunityPage() {
                     <strong>{mat.title}</strong>
                     <span>{mat.course_code || mat.course || mat.institution}</span>
                   </div>
-                  <Plus aria-hidden="true" />
+                  <Plus aria-hidden="true" />{" "}
                 </button>
               ))
             )}
@@ -2237,8 +2298,12 @@ export function CommunityPage() {
         }}
       >
         <DialogContent className="native-voice-note-dialog" showCloseButton={false}>
-          <div className="native-voice-note-mark"><Mic aria-hidden="true" /></div>
-          <DialogTitle className="font-display text-3xl font-normal">Recording your voice</DialogTitle>
+          <div className="native-voice-note-mark">
+            <Mic aria-hidden="true" />
+          </div>
+          <DialogTitle className="font-display text-3xl font-normal">
+            Recording your voice
+          </DialogTitle>
           <DialogDescription>Up to two minutes. Stop when you’re ready.</DialogDescription>
           <p className="native-voice-note-time" aria-live="off">
             {`${Math.floor(voiceRecordingSeconds / 60)}:${String(voiceRecordingSeconds % 60).padStart(2, "0")}`}
@@ -2306,4 +2371,3 @@ export function CommunityPage() {
 }
 
 export default CommunityPage;
-

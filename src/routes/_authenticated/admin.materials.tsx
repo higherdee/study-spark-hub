@@ -1,17 +1,27 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Eye, Trash2, X } from "lucide-react";
+import { Check, Eye, Search, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader, StatusBadge } from "@/components/app-shell";
+import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { deleteFromR2, getSignedDownloadUrl } from "@/integrations/r2/client";
-import { deleteMaterial, getMaterials, getProfile, setMaterialStatus, type Material, type Profile } from "@/integrations/turso/client";
+import {
+  deleteMaterial,
+  getMaterials,
+  getProfile,
+  setMaterialStatus,
+  type Material,
+  type Profile,
+} from "@/integrations/turso/client";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_authenticated/admin/materials")({ component: AdminMaterials });
+export const Route = createFileRoute("/_authenticated/admin/materials")({
+  component: AdminMaterials,
+});
 
 type Status = "pending" | "verified" | "rejected";
 
@@ -19,6 +29,16 @@ function AdminMaterials() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Status | "all">("pending");
   const [q, setQ] = useState("");
+  const searchState = useAnimatedSearch({
+    value: q,
+    placeholder: "Filter materials or uploader…",
+    suggestions: [
+      "Filter materials or uploader…",
+      "Try a course code like “MTH 101”",
+      "Search by title or uploader",
+      "Filter pending materials",
+    ],
+  });
   const { data = [], isLoading } = useQuery({
     queryKey: ["admin-materials", filter],
     queryFn: async () => {
@@ -30,7 +50,7 @@ function AdminMaterials() {
       const userIds = [...new Set(mats.map((m) => m.user_id))];
       const profiles = await Promise.all(userIds.map((uid) => getProfile(uid)));
       const profileMap = new Map<string, Profile | null>(
-        userIds.map((uid, i) => [uid, profiles[i] ?? null] as [string, Profile | null])
+        userIds.map((uid, i) => [uid, profiles[i] ?? null] as [string, Profile | null]),
       );
 
       return mats.map((m) => ({
@@ -45,11 +65,14 @@ function AdminMaterials() {
       !q ||
       `${m.title} ${m.course} ${m.course_code ?? ""} ${m.institution} ${m.uploader?.email ?? ""}`
         .toLowerCase()
-        .includes(q.toLowerCase())
+        .includes(q.toLowerCase()),
   );
 
   async function review(id: string, status: Status) {
-    const note = status === "rejected" ? prompt("Reason for rejection (shown to the student)") : "Approved by admin.";
+    const note =
+      status === "rejected"
+        ? prompt("Reason for rejection (shown to the student)")
+        : "Approved by admin.";
     if (status === "rejected" && !note) return;
     try {
       await setMaterialStatus(id, status, status === "verified" ? 100 : 0, note ?? "");
@@ -93,19 +116,28 @@ function AdminMaterials() {
               onClick={() => setFilter(f)}
               className={cn(
                 "rounded-full px-3 py-1 capitalize",
-                filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground",
               )}
             >
               {f}
             </button>
           ))}
         </div>
-        <Input
-          placeholder="Filter materials or uploader…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="h-9 w-64"
-        />
+        <div className="search-field-wrap relative w-full sm:w-64">
+          <Search className="search-field-icon pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            {...searchState.inputProps}
+            aria-label="Filter materials"
+            className="search-field-fine h-9 w-full pl-9 text-sm"
+          />
+          <AnimatedSearchText
+            active={searchState.animating}
+            text={searchState.typed}
+            className="search-typewriter-overlay search-typewriter-overlay--with-icon"
+          />
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -144,7 +176,9 @@ function AdminMaterials() {
                     {m.course} · {m.institution} · {m.material_type}
                   </p>
                   {m.verification_notes && (
-                    <p className="mt-1 max-w-md text-xs text-muted-foreground">“{m.verification_notes}”</p>
+                    <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                      “{m.verification_notes}”
+                    </p>
                   )}
                 </td>
                 <td className="p-3 text-xs">
@@ -174,7 +208,12 @@ function AdminMaterials() {
                 </td>
                 <td className="p-3 text-right">
                   <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon" aria-label="View" onClick={() => view(m.file_path)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="View"
+                      onClick={() => view(m.file_path)}
+                    >
                       <Eye className="size-4" />
                     </Button>
                     {m.status !== "verified" && (
