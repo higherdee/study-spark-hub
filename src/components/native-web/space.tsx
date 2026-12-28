@@ -21,7 +21,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { useIsAdmin, useProfile } from "@/lib/profile";
 import { useTheme } from "@/lib/theme";
 import { getPointsLedger } from "@/integrations/turso/client";
-import { useGuide } from "@/components/onboarding/guide-context";
 import { SyllaPlusModal } from "@/components/syllaplus-modal";
 import { NotificationsDrawer } from "@/components/notifications-drawer";
 import { Switch } from "@/components/ui/switch";
@@ -31,7 +30,6 @@ export function YourSpace() {
   const { data: profile } = useProfile();
   const { data: isAdmin } = useIsAdmin();
   const { theme, setTheme } = useTheme();
-  const { openGuide } = useGuide();
   const { saved } = useSavedMaterials();
   const [plus, setPlus] = useState(false);
   const [notifications, setNotifications] = useState(false);
@@ -45,7 +43,7 @@ export function YourSpace() {
       label: "Student profile",
       detail: "Your course and institution",
       icon: UserRound,
-      action: openGuide,
+      to: "/dashboard/profile",
     },
     {
       label: "SyllaPlus membership",
@@ -236,3 +234,4 @@ export function YourSpace() {
     </section>
   );
 }
+
