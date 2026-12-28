@@ -24,11 +24,11 @@ import org.json.JSONObject
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val user by Clerk.userFlow.collectAsState()
-    var selected by remember { mutableStateOf(initial) }
+    var selected by remember(initial) { mutableStateOf(initial.takeUnless { it == "new" }.orEmpty()) }
     var detail by remember { mutableStateOf<JSONObject?>(null) }
     var list by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var members by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var create by remember { mutableStateOf(false) }
+    var create by remember(initial) { mutableStateOf(initial == "new") }
     var picker by remember { mutableStateOf(false) }
     var source by remember { mutableStateOf<JSONObject?>(null) }
     var finish by remember { mutableStateOf(false) }
@@ -76,7 +76,7 @@ import org.json.JSONObject
     }
     fun battleAction(name: String) = JSONObject().put("action", name).put("battleId", selected)
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Paper) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (create || selected.isNotBlank()) IconButton(onClick = { create = false; selected = ""; detail = null; error = "" }, enabled = !busy) { Icon(Icons.Outlined.ArrowBack, "All battles") }
                 Text(if (create) "Start a battle" else "Study battles", Modifier.weight(1f), fontFamily = WebsiteDisplay, fontSize = 30.sp)
@@ -85,40 +85,70 @@ import org.json.JSONObject
             if (!loaded || busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             if (create) {
-                Text("Pick a topic and invite people in this conversation. You can play for free or set a SyllaPoints stake.", color = Muted)
-                OutlinedTextField(topic, { topic = it.take(200) }, label = { Text("Topic") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(mode == "mcq", { mode = "mcq" }, { Text("Multiple choice") })
-                    FilterChip(mode == "theory", { mode = "theory" }, { Text("Theory") })
+                Text("Choose what to study, invite your classmate, and decide how you want to play.", color = Muted)
+                OutlinedCard(shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Study topic", style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(topic, { topic = it.take(200) }, label = { Text("Course or concept") }, placeholder = { Text("e.g. Cell respiration") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp))
+                        OutlinedButton(onClick = { picker = true }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Outlined.MenuBook, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(source?.optString("title") ?: "Attach course material", maxLines = 1)
+                        }
+                        if (source != null) TextButton(onClick = { source = null }) { Icon(Icons.Outlined.Close, null); Text("Remove attached material") }
+                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("$count questions", Modifier.weight(1f))
-                    IconButton(onClick = { count-- }, enabled = count > 1) { Icon(Icons.Outlined.Remove, "Fewer questions") }
-                    IconButton(onClick = { count++ }, enabled = count < 50) { Icon(Icons.Outlined.Add, "More questions") }
+                OutlinedCard(shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Battle format", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(mode == "mcq", { mode = "mcq" }, { Text("MCQ Blitz") })
+                            FilterChip(mode == "theory", { mode = "theory" }, { Text("Theory duel") })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("$count questions", Modifier.weight(1f), color = Muted)
+                            IconButton(onClick = { count-- }, enabled = count > 1) { Icon(Icons.Outlined.Remove, "Fewer questions") }
+                            IconButton(onClick = { count++ }, enabled = count < 50) { Icon(Icons.Outlined.Add, "More questions") }
+                        }
+                    }
+                }
+                OutlinedCard(shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Invite players", style = MaterialTheme.typography.titleMedium)
+                        Text("Choose who to challenge in this conversation.", color = Muted, fontSize = 13.sp)
+                        if (members.filter { it.optString("id") != user?.id }.isEmpty() && !busy) {
+                            Text("No other players are available in this chat yet.", color = Muted, modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        members.filter { it.optString("id") != user?.id }.forEach { member ->
+                            val id = member.getString("id")
+                            Surface(
+                                onClick = { fighters = if (id in fighters) fighters - id else fighters + id },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (id in fighters) Sage else MaterialTheme.colorScheme.surfaceContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(id in fighters, { checked -> fighters = if (checked) fighters + id else fighters - id })
+                                    Text(member.optString("full_name", "Student"), Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
                 }
                 OutlinedTextField(
                     stake, { stake = it.filter(Char::isDigit).take(5) },
-                    label = { Text("Stake per player (optional)") },
-                    supportingText = { Text("Leave blank for a friendly match. Your stake is deducted when you host.") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Points stake per player (optional)") },
+                    supportingText = { Text("Leave this empty for a friendly match. Your points are locked when you create it.") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                 )
-                OutlinedButton(onClick = { picker = true }) { Icon(Icons.Outlined.Attachment, null); Text(source?.optString("title") ?: "Use course material") }
-                if (source != null) TextButton(onClick = { source = null }) { Text("Remove material") }
-                members.filter { it.optString("id") != user?.id }.forEach { member ->
-                    val id = member.getString("id")
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(id in fighters, { fighters = if (it) fighters + id else fighters - id })
-                        Text(member.optString("full_name", "Student"))
-                    }
-                }
                 Button(onClick = {
                     val body = JSONObject().put("action", "battle-create").put("title", topic.trim()).put("mode", mode).put("count", count).put("fighterIds", JSONArray(fighters.toList())).put("stake", stake.toIntOrNull() ?: 0)
                     source?.let { body.put("sourceMaterialId", it.getString("id")) }
                     action(body) { create = false; selected = it.optString("id") }
                 }, enabled = !busy && topic.trim().length >= 3 && fighters.isNotEmpty() && (stake.toIntOrNull() ?: 0) <= 10000, modifier = Modifier.fillMaxWidth()) { Text("Create and invite") }
             } else if (selected.isBlank()) {
-                Button(onClick = { create = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Bolt, null); Text("Start a friendly battle") }
+                Button(onClick = { create = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Bolt, null); Spacer(Modifier.width(8.dp)); Text("Challenge this chat") }
                 if (loaded && list.isEmpty()) Text("No battles yet. Challenge your study partners to a quick round.", color = Muted)
                 list.forEach { item ->
                     OutlinedCard(onClick = { selected = item.getString("id"); detail = null; error = "" }, shape = RoundedCornerShape(18.dp)) {
@@ -239,3 +269,4 @@ import org.json.JSONObject
     if (picker) NativeSourceSheet(onDismiss = { picker = false }, onPicked = { source = it }, onError = { error = it })
     if (finish) AlertDialog(onDismissRequest = { finish = false }, title = { Text("Finish this battle?") }, text = { Text("Only answers already submitted will count.") }, confirmButton = { TextButton(onClick = { finish = false; action(battleAction("battle-grade")) }) { Text("Finish battle") } }, dismissButton = { TextButton(onClick = { finish = false }) { Text("Keep open") } })
 }
+
