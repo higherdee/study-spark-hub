@@ -1399,8 +1399,8 @@ function AssistantPage() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="size-7 rounded-lg bg-primary/10 text-primary grid place-items-center shrink-0">
-              <SyllabossEmblem className="size-8" />
+            <div className="app-boss-header-mark size-10 rounded-xl bg-primary/10 text-primary grid place-items-center shrink-0">
+              <SyllabossEmblem className="size-7" />
             </div>
             <div className="min-w-0">
               <h2 className="font-display text-xl font-medium text-foreground truncate">Boss AI</h2>
@@ -2273,3 +2273,4 @@ function AssistantPage() {
     </div>
   );
 }
+
