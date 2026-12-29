@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Flame } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "syllaboss-study-week-v1";
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -70,24 +71,6 @@ function useWeeklyStudyActivity(dailyMinutes: number) {
   }, [week]);
 }
 
-function smoothLine(points: { x: number; y: number }[]) {
-  if (points.length === 0) return "";
-  if (points.length === 1) return `M ${points[0]!.x} ${points[0]!.y}`;
-  let path = `M ${points[0]!.x} ${points[0]!.y}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const p0 = points[index - 1] ?? points[index]!;
-    const p1 = points[index]!;
-    const p2 = points[index + 1]!;
-    const p3 = points[index + 2] ?? p2;
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
-    path += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
-  }
-  return path;
-}
-
 export function StudyActivityGraph({
   dailyMinutes = 0,
   goalMinutes = 90,
@@ -98,24 +81,13 @@ export function StudyActivityGraph({
   streak?: number;
 }) {
   const { days, total, average } = useWeeklyStudyActivity(dailyMinutes);
-  const maxValue = Math.max(goalMinutes, ...days.map((day) => day.value), 30);
-  const chart = { width: 320, height: 142, left: 16, right: 304, top: 14, bottom: 100 };
-
-  const points = days.map((day, index) => {
-    const x = chart.left + ((chart.right - chart.left) / (days.length - 1)) * index;
-    const ratio = maxValue > 0 ? day.value / maxValue : 0;
-    const y = chart.bottom - ratio * (chart.bottom - chart.top);
-    return { x, y, day };
-  });
-
-  const linePath = smoothLine(points);
-  const areaPath = `${linePath} L ${chart.right} ${chart.bottom} L ${chart.left} ${chart.bottom} Z`;
-  const goalY =
-    chart.bottom -
-    (maxValue > 0 ? Math.min(1, goalMinutes / maxValue) : 0) * (chart.bottom - chart.top);
-  const hasActivity = total > 0;
-  const roundedTotal = Math.round(total);
   const today = days[6]!;
+  const maxValue = Math.max(goalMinutes, ...days.map((day) => day.value), 30);
+  const goalPct = Math.min(100, Math.max(12, (goalMinutes / maxValue) * 100));
+  const todayPct = Math.min(100, Math.max(0, (today.value / Math.max(goalMinutes, 1)) * 100));
+  const ringRadius = 19;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - todayPct / 100);
 
   return (
     <section className="native-study-graph" aria-labelledby="study-graph-title">
@@ -130,88 +102,78 @@ export function StudyActivityGraph({
         </span>
       </header>
 
-      <div className="native-study-graph-stats">
-        <span>
-          <strong>{roundedTotal}</strong> min this week
-        </span>
-        <span>
-          <strong>{Math.round(average)}</strong> min average
-        </span>
+      <div className="native-study-summary">
+        <div className="native-study-today">
+          <span className="native-study-ring" aria-hidden="true">
+            <svg viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r={ringRadius} className="native-study-ring-track" />
+              <circle
+                cx="22"
+                cy="22"
+                r={ringRadius}
+                className="native-study-ring-value"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+              />
+            </svg>
+            <strong>{Math.round(today.value)}</strong>
+          </span>
+          <span>
+            <small>Today</small>
+            <strong>of {goalMinutes} min goal</strong>
+          </span>
+        </div>
+        <div className="native-study-metric">
+          <strong>{Math.round(total)}</strong>
+          <small>min this week</small>
+        </div>
+        <div className="native-study-metric">
+          <strong>{Math.round(average)}</strong>
+          <small>daily average</small>
+        </div>
       </div>
 
-      <div className="native-study-graph-canvas">
-        <svg
-          viewBox={`0 0 ${chart.width} ${chart.height}`}
-          role="img"
-          aria-label={`Weekly study activity: ${days
-            .map((day) => `${day.label} ${Math.round(day.value)} minutes`)
-            .join(", ")}. Today ${Math.round(today.value)} minutes.`}
-        >
-          <defs>
-            <linearGradient id="study-activity-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="var(--brand)" stopOpacity="0.02" />
-            </linearGradient>
-            <linearGradient id="study-activity-stroke" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="var(--brand-deep)" />
-              <stop offset="100%" stopColor="var(--brass)" />
-            </linearGradient>
-          </defs>
-
-          {[0.25, 0.5, 0.75, 1].map((tick) => {
-            const y = chart.bottom - tick * (chart.bottom - chart.top);
-            return (
-              <line
-                key={tick}
-                x1={chart.left}
-                x2={chart.right}
-                y1={y}
-                y2={y}
-                className="native-study-graph-gridline"
-              />
-            );
-          })}
-
-          {goalMinutes > 0 && (
-            <g>
-              <line
-                x1={chart.left}
-                x2={chart.right}
-                y1={goalY}
-                y2={goalY}
-                className="native-study-graph-goal"
-              />
-              <text
-                x={chart.left}
-                y={Math.max(10, goalY - 4)}
-                className="native-study-graph-goal-label"
-              >
-                {goalMinutes}m goal
-              </text>
-            </g>
-          )}
-
-          <path d={areaPath} className="native-study-graph-area" />
-          <path d={linePath} className="native-study-graph-line" pathLength={1} />
-
-          {points.map(({ x, y, day }) => (
-            <g key={day.key}>
-              {day.isToday && <circle cx={x} cy={y} r="8" className="native-study-graph-halo" />}
-              <circle
-                cx={x}
-                cy={y}
-                r={day.isToday ? 4.5 : 3}
-                className={`native-study-graph-dot${day.isToday ? " is-today" : ""}`}
-              >
-                <title>
-                  {day.fullLabel}: {Math.round(day.value)} minutes
-                </title>
-              </circle>
-            </g>
-          ))}
-        </svg>
-
-        <div className="native-study-graph-days" aria-hidden="true">
+      <div className="native-study-chart">
+        <div className="native-study-bars-area">
+          <div className="native-study-goal-line" style={{ bottom: `${goalPct}%` }}>
+            <span>{goalMinutes}m goal</span>
+          </div>
+          <div
+            className="native-study-bars"
+            role="img"
+            aria-label={`Weekly study activity: ${days
+              .map((day) => `${day.label} ${Math.round(day.value)} minutes`)
+              .join(", ")}. Today ${Math.round(today.value)} minutes.`}
+          >
+            {days.map((day, index) => {
+              const pct = Math.min(100, (day.value / maxValue) * 100);
+              return (
+                <div
+                  key={day.key}
+                  className={cn(
+                    "native-study-bar-col",
+                    day.isToday && "is-today",
+                    day.value === 0 && "is-empty",
+                  )}
+                  title={`${day.fullLabel}: ${Math.round(day.value)} min`}
+                >
+                  <span
+                    className="native-study-bar"
+                    style={{
+                      height: day.value > 0 ? `${Math.max(8, pct)}%` : undefined,
+                      animationDelay: `${index * 55}ms`,
+                    }}
+                  >
+                    {day.value > 0 && (
+                      <i className="native-study-bar-tip">{Math.round(day.value)}m</i>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="native-study-days" aria-hidden="true">
           {days.map((day) => (
             <span key={day.key} className={day.isToday ? "is-today" : undefined}>
               {day.label.slice(0, 1)}
@@ -220,11 +182,14 @@ export function StudyActivityGraph({
         </div>
       </div>
 
-      <p className="native-study-graph-note">
-        {hasActivity
-          ? `${Math.round(today.value)} minutes studied today. Keep the line moving.`
-          : "Your focus time will grow here as you study. One session is enough to start."}
-      </p>
+      <footer className="native-study-graph-foot">
+        <span>
+          {today.value > 0
+            ? `${Math.round(todayPct)}% of today’s goal`
+            : "Start a focus session to light this week up"}
+        </span>
+        <span className="native-study-foot-goal">Goal {goalMinutes}m</span>
+      </footer>
     </section>
   );
 }

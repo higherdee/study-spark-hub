@@ -8,6 +8,7 @@ import {
   ListChecks,
   Mic,
   Plus,
+  Sparkles,
   Upload,
 } from "lucide-react";
 import { SyllabossEmblem } from "@/components/syllaboss-logo";
@@ -21,6 +22,9 @@ export function BossWelcome({ send }: { send: (prompt: string) => void }) {
   return (
     <section className="app-boss-welcome">
       <SyllabossEmblem className="app-boss-mark" />
+      <p className="app-boss-badge">
+        <Sparkles aria-hidden="true" /> Your study partner
+      </p>
       <h1>
         What are we
         <br />
@@ -164,4 +168,3 @@ export function BossComposer({
     </div>
   );
 }
-

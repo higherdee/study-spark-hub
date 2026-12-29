@@ -1480,13 +1480,16 @@ function AssistantPage() {
               return (
                 <div
                   key={m.id}
-                  className={cn(
-                    "boss-message flex flex-col space-y-2",
-                    m.role === "user" ? "items-end" : "items-start",
-                  )}
+                  data-role={m.role}
+                  className={cn("boss-message", m.role === "user" ? "is-user" : "is-assistant")}
                 >
-                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground px-1">
-                    <span className="font-semibold text-ink-soft">
+                  <div className="boss-message-meta">
+                    {isAssistant && (
+                      <span className="boss-message-avatar" aria-hidden="true">
+                        <SyllabossEmblem className="size-4" />
+                      </span>
+                    )}
+                    <span className="boss-message-author">
                       {m.role === "user" ? "You" : "Boss AI"}
                     </span>
                     {isAssistant && (
@@ -1518,7 +1521,7 @@ function AssistantPage() {
                             ? "Stop voice note"
                             : "Play voice note response"
                         }
-                        className="ml-1 text-forest hover:text-forest/80 transition-colors"
+                        className="boss-message-action ml-1 text-forest hover:text-forest/80 transition-colors"
                       >
                         {speakingMessageId === m.id ? (
                           <VolumeX className="size-3 text-destructive animate-pulse" />
