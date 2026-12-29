@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SyllabossEmblem, SyllabossLogo } from "@/components/syllaboss-logo";
+import { StudyActivityGraph } from "./study-activity-graph";
 import { NativeWebShell } from "./shell";
 
 function subscribeSaved(listener: () => void) {
@@ -192,6 +193,11 @@ export function NativeToday({ guest = false }: { guest?: boolean }) {
             <p>30 minutes at a time. Keep your momentum.</p>
             <button onClick={() => setStudy(true)}>View study time</button>
           </article>
+          <StudyActivityGraph
+            dailyMinutes={(timer?.dailyMinutes ?? 0) + (timer?.seconds ?? 0) / 60}
+            goalMinutes={timer?.dailyGoalMinutes ?? 90}
+            streak={Number(profile?.current_streak || 0)}
+          />
           <Link to={guest ? "/auth" : "/dashboard/assistant"} className="native-boss-prompt">
             <span className="native-prompt-icon">
               <Sparkles />

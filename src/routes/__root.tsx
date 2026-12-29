@@ -143,6 +143,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { MaterialAccessGate } from "@/components/material-access-gate";
 import { CookiePreferences } from "@/components/cookie-preferences";
 import { MembershipNotices } from "@/components/membership-notices";
+import { AmbientMotion } from "@/components/motion/ambient-motion";
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -190,11 +191,14 @@ function RootComponent() {
         <SmoothScrollProvider>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <AuthProvider>
-            <MaintenanceGate>
-              <Outlet />
-              <MaterialAccessGate />
-              <MembershipNotices />
-            </MaintenanceGate>
+            <AmbientMotion />
+            <div className="relative z-10 min-h-dvh">
+              <MaintenanceGate>
+                <Outlet />
+                <MaterialAccessGate />
+                <MembershipNotices />
+              </MaintenanceGate>
+            </div>
             <CookiePreferences />
             <Toaster richColors position="top-center" />
           </AuthProvider>

@@ -6,53 +6,34 @@ import {
   BookOpen,
   Bot,
   Check,
+  Flame,
   GraduationCap,
+  LibraryBig,
+  Menu,
   Search,
+  ShieldCheck,
   Sparkles,
+  Swords,
   UsersRound,
   WalletCards,
+  X,
+  Zap,
 } from "lucide-react";
 import { SyllabossLogo } from "@/components/syllaboss-logo";
 import { InstallButton } from "@/components/install-button";
 import { AnimatedSearchText, useAnimatedSearch } from "@/components/animated-search-placeholder";
+import { Reveal } from "@/components/motion/reveal";
 import { useAuth } from "@/hooks/use-auth";
 
-const learningTools = [
-  {
-    number: "01",
-    icon: BookOpen,
-    title: "Course materials",
-    description:
-      "Find lecture notes, past questions and other study resources shared for university courses.",
-    href: "/materials" as const,
-    link: "Browse the library",
-  },
-  {
-    number: "02",
-    icon: Bot,
-    title: "Boss AI study help",
-    description: "Ask questions, unpack a difficult idea and work through practice as you revise.",
-    href: "/auth" as const,
-    link: "Meet your study copilot",
-  },
-  {
-    number: "03",
-    icon: UsersRound,
-    title: "Learn with your peers",
-    description:
-      "Keep your learning connected with coursemates, shared resources and community study.",
-    href: "/about" as const,
-    link: "How Syllaboss works",
-  },
-  {
-    number: "04",
-    icon: WalletCards,
-    title: "Progress that adds up",
-    description:
-      "Build a steady study habit and see eligible rewards and withdrawal options in your wallet.",
-    href: "/auth" as const,
-    link: "Get started",
-  },
+const marqueeItems = [
+  "Past questions",
+  "Lecture notes",
+  "Boss AI explanations",
+  "Peer battles",
+  "SyllaPoints",
+  "Study streaks",
+  "Course library",
+  "Campus leaderboards",
 ];
 
 const sitelinks = [
@@ -60,21 +41,46 @@ const sitelinks = [
     title: "Study materials and past questions",
     description: "Search the student library",
     href: "/materials" as const,
+    icon: LibraryBig,
   },
   {
     title: "University curriculum guide",
     description: "Explore course topics and reading",
     href: "/curriculum" as const,
+    icon: GraduationCap,
   },
   {
     title: "About Syllaboss",
     description: "Our approach to student learning",
     href: "/about" as const,
+    icon: Sparkles,
   },
   {
     title: "Contact student support",
     description: "Get help or ask a question",
     href: "/contact" as const,
+    icon: ShieldCheck,
+  },
+];
+
+const steps = [
+  {
+    number: "01",
+    icon: Search,
+    title: "Find it",
+    description: "Search by course code, topic or school for the material you need.",
+  },
+  {
+    number: "02",
+    icon: Sparkles,
+    title: "Figure it out",
+    description: "Bring the hard parts to Boss AI and work through them step by step.",
+  },
+  {
+    number: "03",
+    icon: Swords,
+    title: "Keep going",
+    description: "Study with your peers, build streaks and watch your progress add up.",
   },
 ];
 
@@ -82,6 +88,7 @@ export function PublicHome() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [homeSearch, setHomeSearch] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   const homeSearchState = useAnimatedSearch({
     value: homeSearch,
     placeholder: "Try a course code, school or topic",
@@ -96,6 +103,13 @@ export function PublicHome() {
   useEffect(() => {
     if (user) void navigate({ to: "/dashboard", replace: true });
   }, [user, navigate]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    window.addEventListener("resize", close);
+    return () => window.removeEventListener("resize", close);
+  }, [menuOpen]);
 
   const organizationData = {
     "@context": "https://schema.org",
@@ -116,12 +130,20 @@ export function PublicHome() {
         description:
           "A study space for Nigerian university students to find course materials, get study help and learn with peers.",
         publisher: { "@id": "https://syllaboss.org/#organization" },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: "https://syllaboss.org/materials?q={search_term_string}",
+          },
+          "query-input": "required name=search_term_string",
+        },
       },
     ],
   };
 
   return (
-    <div className="home-page">
+    <div className="home-page lp-page">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationData) }}
@@ -129,15 +151,16 @@ export function PublicHome() {
       <a className="home-skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="home-header">
-        <div className="home-header-inner">
+
+      <header className="lp-header">
+        <div className="lp-header-inner">
           <SyllabossLogo className="home-wordmark" />
-          <nav className="home-nav" aria-label="Main navigation">
+          <nav className="lp-nav" aria-label="Main navigation">
             <Link to="/materials">Study library</Link>
             <Link to="/curriculum">Curriculum</Link>
             <Link to="/about">About</Link>
           </nav>
-          <div className="home-header-actions">
+          <div className="lp-header-actions">
             <InstallButton variant="ghost" size="sm" className="home-install" label="Get the app" />
             <Link className="home-login" to="/auth" search={{ mode: "signin" }}>
               Sign in
@@ -145,45 +168,77 @@ export function PublicHome() {
             <Link className="home-signup" to="/auth" search={{ mode: "signup" }}>
               Join Syllaboss <ArrowRight aria-hidden="true" />
             </Link>
+            <button
+              type="button"
+              className="lp-menu-toggle"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+            </button>
           </div>
         </div>
-        <nav className="home-mobile-nav" aria-label="Explore Syllaboss">
-          <Link to="/materials">
-            <BookOpen aria-hidden="true" /> Library
-          </Link>
-          <Link to="/curriculum">
-            <GraduationCap aria-hidden="true" /> Curriculum
-          </Link>
-          <Link to="/about">
-            <Sparkles aria-hidden="true" /> About
-          </Link>
-        </nav>
+
+        {menuOpen && (
+          <nav className="lp-mobile-menu" aria-label="Mobile navigation">
+            <Link to="/materials" onClick={() => setMenuOpen(false)}>
+              <BookOpen aria-hidden="true" /> Study library
+            </Link>
+            <Link to="/curriculum" onClick={() => setMenuOpen(false)}>
+              <GraduationCap aria-hidden="true" /> Curriculum
+            </Link>
+            <Link to="/about" onClick={() => setMenuOpen(false)}>
+              <Sparkles aria-hidden="true" /> About
+            </Link>
+            <Link to="/auth" search={{ mode: "signin" }} onClick={() => setMenuOpen(false)}>
+              Sign in
+            </Link>
+            <Link
+              to="/auth"
+              search={{ mode: "signup" }}
+              className="lp-mobile-join"
+              onClick={() => setMenuOpen(false)}
+            >
+              Join Syllaboss <ArrowRight aria-hidden="true" />
+            </Link>
+          </nav>
+        )}
       </header>
 
       <main id="main-content">
-        <section className="home-hero" aria-labelledby="home-title">
-          <div className="home-hero-copy">
-            <p className="home-kicker">
-              <span className="home-kicker-mark" /> A calmer way to study together
+        <section className="lp-hero" aria-labelledby="home-title">
+          <div className="lp-hero-glow" aria-hidden="true" />
+          <span className="lp-orbit lp-orbit-one" aria-hidden="true" />
+          <span className="lp-orbit lp-orbit-two" aria-hidden="true" />
+
+          <div className="lp-hero-copy">
+            <p className="lp-kicker">
+              <span className="lp-kicker-dot" aria-hidden="true" />A calmer way to study together
             </p>
             <h1 id="home-title">
-              Make room for <em>what clicks.</em>
+              Make room for
+              <br />
+              <em>what clicks.</em>
             </h1>
-            <div className="home-hero-bottom">
-              <p>
-                Find Nigerian university course materials, get help with the hard parts and keep
-                your learning moving with your peers.
-              </p>
-              <div className="home-hero-actions">
-                <Link to="/materials" className="home-primary-action">
-                  Explore study materials <ArrowRight aria-hidden="true" />
-                </Link>
-                <Link to="/auth" search={{ mode: "signup" }} className="home-text-link">
-                  Create a free account <ArrowUpRight aria-hidden="true" />
-                </Link>
-              </div>
+            <p className="lp-hero-description">
+              Find Nigerian university course materials, get help with the hard parts and keep your
+              learning moving with your peers.
+            </p>
+            <div className="lp-hero-actions">
+              <Link to="/materials" className="home-primary-action lp-primary-cta">
+                Explore study materials <ArrowRight aria-hidden="true" />
+              </Link>
+              <Link
+                to="/auth"
+                search={{ mode: "signup" }}
+                className="home-text-link lp-secondary-cta"
+              >
+                Create a free account <ArrowUpRight aria-hidden="true" />
+              </Link>
             </div>
-            <form className="home-search" action="/materials" method="get" role="search">
+
+            <form className="lp-search" action="/materials" method="get" role="search">
               <Search aria-hidden="true" />
               <label className="sr-only" htmlFor="home-course-search">
                 Search study materials by course or topic
@@ -201,12 +256,24 @@ export function PublicHome() {
                 Search <ArrowRight aria-hidden="true" />
               </button>
             </form>
+
+            <div className="lp-hero-trust" aria-label="What Syllaboss offers">
+              <span>
+                <Check aria-hidden="true" /> Study materials
+              </span>
+              <span>
+                <Check aria-hidden="true" /> Boss AI help
+              </span>
+              <span>
+                <Check aria-hidden="true" /> Peer learning
+              </span>
+            </div>
           </div>
-          <div className="home-hero-art" aria-label="A preview of the Syllaboss study space">
-            <div className="home-orbit home-orbit-one" />
-            <div className="home-orbit home-orbit-two" />
-            <article className="study-preview">
-              <div className="study-preview-top">
+
+          <div className="lp-hero-art" aria-label="A preview of the Syllaboss study space">
+            <div className="lp-hero-glow" aria-hidden="true" />
+            <article className="lp-preview-card">
+              <div className="lp-preview-top">
                 <span className="study-preview-brand">
                   <span className="study-preview-dot" /> YOUR STUDY SPACE
                 </span>
@@ -214,7 +281,7 @@ export function PublicHome() {
                   •••
                 </span>
               </div>
-              <div className="study-preview-greeting">
+              <div className="lp-preview-greeting">
                 <span className="study-preview-date">A LITTLE MORE CLARITY</span>
                 <h2>
                   One good step
@@ -253,71 +320,189 @@ export function PublicHome() {
                 </span>
               </div>
             </article>
-            <p className="hero-side-note">
-              <span>STUDY, SHARED.</span>
-              <span>Made for the learning in between.</span>
-            </p>
+
+            <div className="lp-float-card lp-float-ai" aria-hidden="true">
+              <span className="lp-float-icon">
+                <Bot />
+              </span>
+              <div>
+                <strong>Boss AI</strong>
+                <small>Step-by-step help</small>
+              </div>
+            </div>
+            <div className="lp-float-card lp-float-streak" aria-hidden="true">
+              <span className="lp-float-icon">
+                <Flame />
+              </span>
+              <div>
+                <strong>Study streak</strong>
+                <small>Keep going</small>
+              </div>
+            </div>
+            <div className="lp-float-card lp-float-lib" aria-hidden="true">
+              <span className="lp-float-icon">
+                <LibraryBig />
+              </span>
+              <div>
+                <strong>Library</strong>
+                <small>Past questions & notes</small>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section className="home-intro-strip" aria-label="What you can do with Syllaboss">
-          <p>Good tools for the whole study day.</p>
-          <div>
-            <span>
-              <Check aria-hidden="true" /> Find course resources
-            </span>
-            <i />
-            <span>
-              <Check aria-hidden="true" /> Learn with AI and peers
-            </span>
-            <i />
-            <span>
-              <Check aria-hidden="true" /> Keep your progress
-            </span>
+        <div className="lp-marquee" aria-hidden="true">
+          <div className="lp-marquee-track">
+            {[0, 1].map((copy) => (
+              <div className="lp-marquee-group" key={copy}>
+                {marqueeItems.map((item) => (
+                  <span key={`${copy}-${item}`}>
+                    {item}
+                    <i />
+                  </span>
+                ))}
+              </div>
+            ))}
           </div>
-        </section>
+        </div>
 
-        <section className="home-tools-section" id="study-tools" aria-labelledby="tools-title">
-          <div className="home-section-heading">
+        <section className="lp-section lp-features" id="study-tools" aria-labelledby="tools-title">
+          <Reveal className="lp-section-heading">
             <div>
-              <p className="home-kicker">
-                <span className="home-kicker-mark" /> Everything in one place
+              <p className="lp-kicker">
+                <span className="lp-kicker-dot" aria-hidden="true" /> Everything in one place
               </p>
               <h2 id="tools-title">
-                Your next step,
+                Less searching.
                 <br />
-                <em>made easier.</em>
+                <em>More learning.</em>
               </h2>
             </div>
-            <p className="home-section-aside">
+            <p className="lp-section-aside">
               A useful study space brings the right resources, a little guidance and your learning
               community closer together.
             </p>
-          </div>
-          <div className="home-tools-list">
-            {learningTools.map(({ number, icon: Icon, title, description, href, link }) => (
-              <article className="home-tool-row" key={number}>
-                <span className="home-tool-number">{number}</span>
-                <span className="home-tool-icon">
-                  <Icon aria-hidden="true" />
-                </span>
-                <div className="home-tool-copy">
-                  <h3>{title}</h3>
-                  <p>{description}</p>
+          </Reveal>
+
+          <div className="lp-bento">
+            <Reveal as="article" className="lp-bento-card lp-bento-library" delay={0}>
+              <div className="lp-bento-icon">
+                <LibraryBig aria-hidden="true" />
+              </div>
+              <div className="lp-bento-copy">
+                <p className="lp-card-kicker">Course library</p>
+                <h3>The library that actually gets your course.</h3>
+                <p>
+                  Search verified lecture notes, past questions and revision guides by course code,
+                  school or topic.
+                </p>
+              </div>
+              <div className="lp-material-preview" aria-hidden="true">
+                <div className="lp-material-line">
+                  <span className="lp-code">CHM 102</span>
+                  <span>
+                    <strong>Organic chemistry notes</strong>
+                    <small>Lecture notes · verified</small>
+                  </span>
+                  <ArrowRight />
                 </div>
-                <Link className="home-tool-link" to={href}>
-                  {link}
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </article>
-            ))}
+                <div className="lp-material-line">
+                  <span className="lp-code">MTH 101</span>
+                  <span>
+                    <strong>Calculus past questions</strong>
+                    <small>Past questions · verified</small>
+                  </span>
+                  <ArrowRight />
+                </div>
+                <div className="lp-material-line">
+                  <span className="lp-code">PHY 105</span>
+                  <span>
+                    <strong>Mechanics revision guide</strong>
+                    <small>Notes · verified</small>
+                  </span>
+                  <ArrowRight />
+                </div>
+              </div>
+              <Link to="/materials" className="lp-card-link">
+                Browse the library <ArrowRight aria-hidden="true" />
+              </Link>
+            </Reveal>
+
+            <Reveal as="article" className="lp-bento-card lp-bento-ai" delay={90}>
+              <div className="lp-bento-icon">
+                <Bot aria-hidden="true" />
+              </div>
+              <div className="lp-bento-copy">
+                <p className="lp-card-kicker">Boss AI</p>
+                <h3>Help that shows its working.</h3>
+                <p>
+                  Ask questions, unpack difficult topics and revise with answers that break the
+                  problem down step by step.
+                </p>
+              </div>
+              <div className="lp-ai-chat" aria-hidden="true">
+                <p className="lp-ai-bubble lp-ai-user">Explain thermodynamics in simple steps.</p>
+                <p className="lp-ai-bubble lp-ai-reply">
+                  <Sparkles /> Let’s start with energy and heat…
+                </p>
+              </div>
+              <Link to="/auth" search={{ mode: "signup" }} className="lp-card-link">
+                Meet Boss AI <ArrowRight aria-hidden="true" />
+              </Link>
+            </Reveal>
+
+            <Reveal as="article" className="lp-bento-card lp-bento-peers" delay={0}>
+              <div className="lp-bento-icon">
+                <UsersRound aria-hidden="true" />
+              </div>
+              <div className="lp-bento-copy">
+                <p className="lp-card-kicker">Your people</p>
+                <h3>Learn better, together.</h3>
+                <p>
+                  Share resources, ask questions and challenge coursemates to live quiz battles.
+                </p>
+              </div>
+              <div className="lp-peer-stack" aria-hidden="true">
+                <span>AK</span>
+                <span>TM</span>
+                <span>JD</span>
+                <span>+</span>
+              </div>
+              <Link to="/about" className="lp-card-link">
+                How Syllaboss works <ArrowRight aria-hidden="true" />
+              </Link>
+            </Reveal>
+
+            <Reveal as="article" className="lp-bento-card lp-bento-rewards" delay={90}>
+              <div className="lp-bento-icon">
+                <WalletCards aria-hidden="true" />
+              </div>
+              <div className="lp-bento-copy">
+                <p className="lp-card-kicker">Progress</p>
+                <h3>Study time that gives back.</h3>
+                <p>
+                  Build a steady habit, earn SyllaPoints for eligible activity and track your
+                  progress in one place.
+                </p>
+              </div>
+              <div className="lp-reward-row" aria-hidden="true">
+                <span>
+                  <Zap /> Focus session
+                </span>
+                <strong>+5 pts</strong>
+                <i />
+              </div>
+              <Link to="/auth" search={{ mode: "signup" }} className="lp-card-link">
+                Get started <ArrowRight aria-hidden="true" />
+              </Link>
+            </Reveal>
           </div>
         </section>
 
-        <section className="home-workflow" aria-labelledby="workflow-title">
-          <div className="home-workflow-heading">
-            <p className="home-kicker">
-              <span className="home-kicker-mark" /> Start where you are
+        <Reveal as="section" className="lp-workflow" aria-labelledby="workflow-title">
+          <div className="lp-workflow-heading">
+            <p className="lp-kicker lp-kicker-light">
+              <span className="lp-kicker-dot" aria-hidden="true" /> Start where you are
             </p>
             <h2 id="workflow-title">
               Find it.
@@ -330,98 +515,86 @@ export function PublicHome() {
               Whether you’re looking for a past question or trying to understand a new topic,
               Syllaboss gives you room to take the next step.
             </p>
-            <Link to="/materials" className="home-light-action">
+            <Link to="/materials" className="lp-light-action">
               Visit the study library <ArrowRight aria-hidden="true" />
             </Link>
           </div>
-          <div className="home-workflow-steps">
-            <article>
-              <span>01</span>
-              <div>
-                <h3>Look up a course</h3>
-                <p>Search by course code, topic or school to find a useful place to begin.</p>
-              </div>
-              <Search aria-hidden="true" />
-            </article>
-            <article>
-              <span>02</span>
-              <div>
-                <h3>Choose a resource</h3>
-                <p>Explore the materials students have shared and save what you want to revisit.</p>
-              </div>
-              <BookOpen aria-hidden="true" />
-            </article>
-            <article>
-              <span>03</span>
-              <div>
-                <h3>Study with support</h3>
-                <p>Bring your questions to Boss AI and keep learning alongside your peers.</p>
-              </div>
-              <Bot aria-hidden="true" />
-            </article>
+          <div className="lp-steps">
+            {steps.map(({ number, icon: Icon, title, description }) => (
+              <article key={number}>
+                <span>{number}</span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
+                <Icon aria-hidden="true" />
+              </article>
+            ))}
           </div>
-          <span className="home-workflow-caption">SMALL STEPS COUNT</span>
-        </section>
-
-        <section className="home-points-section" aria-labelledby="points-title">
-          <span className="points-symbol">
-            <GraduationCap aria-hidden="true" />
+          <span className="lp-workflow-caption" aria-hidden="true">
+            SMALL STEPS COUNT
           </span>
-          <div className="points-copy">
-            <p className="home-kicker">A community that learns together</p>
-            <h2 id="points-title">Share what helped you.</h2>
-            <p>
-              Upload resources you have the right to share, contribute to your community and check
-              eligible SyllaPoints in your account.
-            </p>
-          </div>
-          <Link to="/auth" search={{ mode: "signup" }} className="points-link">
-            Join the community <ArrowRight aria-hidden="true" />
-          </Link>
-        </section>
+        </Reveal>
 
-        <section className="home-sitelinks" aria-labelledby="explore-title">
-          <div className="home-sitelinks-heading">
-            <p className="home-kicker">
-              <span className="home-kicker-mark" /> Explore Syllaboss
-            </p>
-            <h2 id="explore-title">A good place to start.</h2>
-            <p>Go straight to the part you need.</p>
-          </div>
-          <div className="home-sitelink-list">
-            {sitelinks.map((item) => (
-              <Link to={item.href} key={item.href}>
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>{item.description}</small>
-                </span>
-                <ArrowRight aria-hidden="true" />
-              </Link>
+        <section className="lp-section lp-sitelinks" aria-labelledby="explore-title">
+          <Reveal className="lp-section-heading">
+            <div>
+              <p className="lp-kicker">
+                <span className="lp-kicker-dot" aria-hidden="true" /> Explore Syllaboss
+              </p>
+              <h2 id="explore-title">
+                A good place <em>to start.</em>
+              </h2>
+            </div>
+            <p className="lp-section-aside">Go straight to the part you need.</p>
+          </Reveal>
+          <div className="lp-sitelink-grid">
+            {sitelinks.map(({ title, description, href, icon: Icon }, index) => (
+              <Reveal as="div" key={href} delay={index * 70}>
+                <Link to={href} className="lp-sitelink-card">
+                  <span className="lp-sitelink-icon">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span className="lp-sitelink-copy">
+                    <strong>{title}</strong>
+                    <small>{description}</small>
+                  </span>
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Reveal>
             ))}
           </div>
         </section>
 
-        <section className="home-final-cta" aria-labelledby="final-title">
-          <p className="home-kicker">
-            <span className="home-kicker-mark" /> Your study space is ready
-          </p>
-          <h2 id="final-title">
-            Let’s make
-            <br />
-            <em>it make sense.</em>
-          </h2>
-          <p>Find the resources, guidance and people that help you keep going.</p>
-          <Link to="/auth" search={{ mode: "signup" }} className="home-primary-action">
-            Get started with Syllaboss <ArrowRight aria-hidden="true" />
-          </Link>
+        <section className="lp-final-cta" aria-labelledby="final-title">
+          <div className="lp-final-glow" aria-hidden="true" />
+          <Reveal>
+            <p className="lp-kicker lp-kicker-light">
+              <span className="lp-kicker-dot" aria-hidden="true" /> Your study space is ready
+            </p>
+            <h2 id="final-title">
+              Let’s make
+              <br />
+              <em>it make sense.</em>
+            </h2>
+            <p>Find the resources, guidance and people that help you keep going.</p>
+            <div className="lp-final-actions">
+              <Link to="/auth" search={{ mode: "signup" }} className="lp-light-action">
+                Get started with Syllaboss <ArrowRight aria-hidden="true" />
+              </Link>
+              <Link to="/materials" className="lp-final-link">
+                Browse materials <ArrowUpRight aria-hidden="true" />
+              </Link>
+            </div>
+          </Reveal>
         </section>
       </main>
 
-      <footer className="home-footer">
-        <div className="home-footer-main">
+      <footer className="lp-footer">
+        <div className="lp-footer-main">
           <SyllabossLogo />
           <p>Your learning, all together. A study space for university life.</p>
-          <nav className="home-footer-links" aria-label="Footer navigation">
+          <nav className="lp-footer-links" aria-label="Footer navigation">
             <Link to="/materials">Study library</Link>
             <Link to="/curriculum">Curriculum</Link>
             <Link to="/about">About</Link>
@@ -430,7 +603,7 @@ export function PublicHome() {
             <Link to="/terms">Terms</Link>
           </nav>
         </div>
-        <div className="home-footer-bottom">
+        <div className="lp-footer-bottom">
           <span>© {new Date().getFullYear()} Syllaboss Technologies.</span>
           <span>Made for the work of learning.</span>
         </div>

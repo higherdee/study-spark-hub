@@ -19,6 +19,11 @@ import {
   Users,
   ShieldCheck,
   ArrowRight,
+  ArrowLeft,
+  RotateCw,
+  Minus,
+  Plus,
+  Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -90,7 +95,7 @@ export function HostBattleModal({
   const [customTime, setCustomTime] = useState<string>("");
   const [questionCount, setQuestionCount] = useState<number>(5);
   const [customQuestionCount, setCustomQuestionCount] = useState<string>("");
-  const [stakeAmount, setStakeAmount] = useState<number>(10);
+  const [stakeAmount, setStakeAmount] = useState<number>(0);
   const [customStake, setCustomStake] = useState<string>("");
 
   // Omni-Source State
@@ -355,191 +360,243 @@ export function HostBattleModal({
     }
   };
 
+  const resetBattleSetup = () => {
+    setBattleTitle("");
+    setTopicPrompt("");
+    setMode("mcq");
+    setQuestionCount(5);
+    setCustomQuestionCount("");
+    setStakeAmount(0);
+    setCustomStake("");
+    setTimePerQuestion(20);
+    setCustomTime("");
+    setSourceType("topic");
+    setSelectedLibraryMat(null);
+    setUploadedFile(null);
+    setVoiceTranscript("");
+    setSelectAll(true);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="app-battle-dialog app-battle-host-dialog max-h-[92vh] max-w-2xl overflow-hidden rounded-[2rem] p-1.5 sm:p-2 border border-border/80 bg-surface-container-low shadow-[var(--elev-3)]">
-        {/* Double-Bezel Inner Core */}
-        <div className="app-battle-shell flex flex-col max-h-[calc(92vh-1rem)] bg-card rounded-[calc(2rem-0.375rem)] border border-border/60 overflow-hidden">
-          {/* Header Docket */}
-          <div className="app-battle-header px-6 py-5 border-b border-border/70 bg-surface-container-low/60 flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="size-10 rounded-2xl bg-forest text-brass-soft flex items-center justify-center shrink-0 shadow-xs border border-forest/80">
-                <Swords className="size-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="eyebrow text-forest font-bold tracking-[0.14em]">
-                    {isDirectPeer ? "1v1 Academic Duel" : "Tournament Arena"}
-                  </span>
-                  <span className="text-border">•</span>
-                  <Badge
-                    variant="outline"
-                    className="h-5 px-2 text-[10px] rounded-full border-border bg-card text-ink-soft max-w-[180px] truncate"
-                  >
-                    {groupTitle}
-                  </Badge>
-                </div>
-                <DialogTitle className="font-display text-2xl font-normal text-ink tracking-tight leading-tight">
-                  {isDirectPeer
-                    ? `Challenge @${peerUser?.username || "Scholar"}`
-                    : "Host Study Showdown"}
-                </DialogTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {isDirectPeer
-                    ? "Live head-to-head match with synchronized exam questions."
-                    : "Calibrate exam syllabus, escrow stakes, and invite scholars."}
-                </p>
-              </div>
-            </div>
-
-            {/* Quick Escrow Pot Pill in Header */}
-            <div className="shrink-0 text-right hidden sm:block">
-              <span className="eyebrow block">Estimated Pot</span>
-              <div className="flex items-center gap-1.5 font-display text-xl text-brass font-medium tnum">
-                <Coins className="size-4 text-brass" />
-                <span>{totalPot} pts</span>
-              </div>
-            </div>
+      <DialogContent
+        showCloseButton={false}
+        className="battle-sheet app-battle-host-dialog max-h-[92dvh] w-[calc(100%-1rem)] max-w-lg overflow-hidden rounded-[1.75rem] border border-border/80 bg-card p-0 shadow-pop"
+      >
+        <div className="flex max-h-[calc(92dvh-0.5rem)] flex-col overflow-hidden">
+          <div className="battle-sheet-header">
+            <button
+              type="button"
+              onClick={onClose}
+              className="battle-sheet-icon-button"
+              aria-label="Close battle setup"
+            >
+              <ArrowLeft aria-hidden="true" />
+            </button>
+            <DialogTitle className="font-display text-[1.75rem] font-normal tracking-tight text-ink">
+              Start a battle
+            </DialogTitle>
+            <button
+              type="button"
+              onClick={resetBattleSetup}
+              className="battle-sheet-icon-button"
+              aria-label="Reset battle setup"
+            >
+              <RotateCw aria-hidden="true" />
+            </button>
           </div>
 
-          {/* Scrollable Form Body */}
-          <div className="app-battle-body flex-1 overflow-y-auto px-6 py-6 space-y-6 text-ink">
-            {/* Card 1: Subject / Topic & Knowledge Source */}
-            <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 sm:p-5 space-y-3.5">
-              <div>
-                <label className="eyebrow block mb-1.5 text-ink-soft">
-                  Examination Subject / Concept
-                </label>
-                <Input
-                  value={battleTitle}
-                  onChange={(e) => setBattleTitle(e.target.value)}
-                  placeholder="e.g. Thermodynamics & Heat Cycles Blitz"
-                  className="h-10 rounded-xl border-border bg-card px-3 text-xs sm:text-sm font-semibold text-ink placeholder:text-muted-foreground focus-visible:ring-forest shadow-xs"
-                />
+          <div className="battle-sheet-body">
+            <p className="text-sm leading-relaxed text-ink-soft">
+              Pick a topic and invite people in this conversation. You can play for free or set a
+              SyllaPoints stake.
+            </p>
+
+            <div className="battle-sheet-field">
+              <label htmlFor="battle-topic" className="battle-sheet-floating-label">
+                Topic
+              </label>
+              <Input
+                id="battle-topic"
+                value={topicPrompt}
+                onChange={(e) => {
+                  setTopicPrompt(e.target.value);
+                  if (!battleTitle) setBattleTitle(e.target.value);
+                }}
+                placeholder="Topic"
+                className="battle-sheet-input h-14 text-base"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setMode("mcq")}
+                className={cn("battle-sheet-choice", mode === "mcq" && "is-active")}
+              >
+                Multiple choice
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("theory")}
+                className={cn("battle-sheet-choice", mode === "theory" && "is-active")}
+              >
+                Theory
+              </button>
+            </div>
+
+            <div className="battle-sheet-row">
+              <span className="text-base font-medium text-ink">
+                {customQuestionCount || questionCount} questions
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomQuestionCount("");
+                    setQuestionCount((count) => Math.max(1, count - 1));
+                  }}
+                  className="battle-sheet-step"
+                  aria-label="Decrease question count"
+                >
+                  <Minus aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomQuestionCount("");
+                    setQuestionCount((count) => Math.min(maxQuestions, count + 1));
+                  }}
+                  className="battle-sheet-step"
+                  aria-label="Increase question count"
+                >
+                  <Plus aria-hidden="true" />
+                </button>
               </div>
+            </div>
 
-              {/* Omni-Source Segmented Dock */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
-                  <span className="eyebrow text-ink-soft">
-                    Knowledge Source for AI Question Synthesis
-                  </span>
-                  <span className="text-[11px] text-muted-foreground font-mono">5 Questions</span>
-                </div>
+            <div className="battle-sheet-field">
+              <label htmlFor="battle-stake" className="battle-sheet-floating-label">
+                Stake per player (optional)
+              </label>
+              <Input
+                id="battle-stake"
+                type="number"
+                min={0}
+                value={customStake || (stakeAmount > 0 ? String(stakeAmount) : "")}
+                onChange={(e) => {
+                  setCustomStake(e.target.value);
+                  const value = Number(e.target.value);
+                  setStakeAmount(Number.isFinite(value) && value >= 0 ? value : 0);
+                }}
+                placeholder="0"
+                className="battle-sheet-input h-14 text-base"
+              />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Leave blank for a friendly match. Your stake is deducted when you host.
+              </p>
+            </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-surface-container border border-border/70">
-                  <button
-                    type="button"
-                    onClick={() => setSourceType("topic")}
-                    className={cn(
-                      "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
-                      sourceType === "topic"
-                        ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink",
-                    )}
-                  >
-                    <Sparkles className="size-3.5 text-brand" />
-                    <span>Topic</span>
-                  </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setSourceType((current) => (current === "library" ? "topic" : "library"))
+                }
+                className={cn(
+                  "battle-sheet-material-button",
+                  sourceType === "library" && "is-active",
+                )}
+              >
+                <Link2 aria-hidden="true" />
+                Use course material
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setSourceType("file")}
-                    className={cn(
-                      "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
-                      sourceType === "file"
-                        ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink",
-                    )}
-                  >
-                    <Upload className="size-3.5 text-forest" />
-                    <span>Document</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSourceType("library")}
-                    className={cn(
-                      "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
-                      sourceType === "library"
-                        ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink",
-                    )}
-                  >
-                    <BookOpen className="size-3.5 text-brand" />
-                    <span>Library</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSourceType("voice")}
-                    className={cn(
-                      "py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-[0.98]",
-                      sourceType === "voice"
-                        ? "bg-card text-forest shadow-xs border border-border/60"
-                        : "text-ink-soft hover:text-ink",
-                    )}
-                  >
-                    <Mic className="size-3.5 text-brass" />
-                    <span>Voice Note</span>
-                  </button>
-                </div>
-
-                {/* Sub-panels for selected source */}
-                <div className="pt-1">
-                  {sourceType === "topic" && (
-                    <div className="space-y-2.5">
-                      <Input
-                        value={topicPrompt}
-                        onChange={(e) => setTopicPrompt(e.target.value)}
-                        placeholder="Specific sub-topics or exam keywords..."
-                        className="h-9 rounded-xl border-border bg-card text-xs text-ink"
-                      />
-                      <div className="flex flex-wrap gap-1.5">
-                        {CURATED_TOPICS.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => {
-                              setTopicPrompt(tag);
-                              if (!battleTitle) setBattleTitle(tag);
-                            }}
-                            className="text-[11px] px-3 py-1 rounded-full bg-card border border-border/80 hover:border-forest/50 hover:text-forest transition-all text-ink-soft font-medium active:scale-[0.97]"
-                          >
-                            +{tag}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+              {sourceType === "library" && (
+                <div className="battle-sheet-library max-h-44 space-y-1.5 overflow-y-auto">
+                  {libraryMaterials.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-muted-foreground">
+                      No course materials found in library.
+                    </p>
+                  ) : (
+                    libraryMaterials.map((mat: any) => (
+                      <button
+                        key={mat.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedLibraryMat({
+                            id: mat.id,
+                            title: mat.title,
+                            course: mat.course,
+                          });
+                          if (!battleTitle) setBattleTitle(mat.title);
+                        }}
+                        className={cn(
+                          "battle-sheet-material-option",
+                          selectedLibraryMat?.id === mat.id && "is-selected",
+                        )}
+                      >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                          <FileText className="size-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1 text-left">
+                          <strong>{mat.title}</strong>
+                          <small>{mat.course}</small>
+                        </span>
+                        {selectedLibraryMat?.id === mat.id && (
+                          <Check className="size-4 shrink-0 text-forest" aria-hidden="true" />
+                        )}
+                      </button>
+                    ))
                   )}
+                </div>
+              )}
+
+              <details className="battle-sheet-more">
+                <summary>More topic options</summary>
+                <div className="space-y-2 pt-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSourceType("file")}
+                      className={cn("battle-sheet-choice", sourceType === "file" && "is-active")}
+                    >
+                      <Upload className="size-3.5" aria-hidden="true" /> Upload text
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSourceType("voice")}
+                      className={cn("battle-sheet-choice", sourceType === "voice" && "is-active")}
+                    >
+                      <Mic className="size-3.5" aria-hidden="true" /> Voice note
+                    </button>
+                  </div>
 
                   {sourceType === "file" && (
                     <div>
                       {uploadedFile ? (
-                        <div className="flex items-center justify-between p-3 rounded-xl bg-card border border-brand/40 shadow-xs">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <FileText className="size-4 text-brand shrink-0" />
-                            <span className="font-semibold text-xs truncate text-ink">
-                              {uploadedFile.name}
-                            </span>
-                          </div>
-                          <Button
-                            size="sm"
-                            variant="ghost"
+                        <div className="battle-sheet-attachment">
+                          <FileText className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                          <span className="min-w-0 flex-1 truncate text-xs font-semibold text-ink">
+                            {uploadedFile.name}
+                          </span>
+                          <button
+                            type="button"
                             onClick={() => setUploadedFile(null)}
-                            className="size-7 p-0 rounded-full text-muted-foreground hover:text-ink"
+                            className="battle-sheet-icon-button"
+                            aria-label="Remove uploaded file"
                           >
-                            <X className="size-3.5" />
-                          </Button>
+                            <X aria-hidden="true" />
+                          </button>
                         </div>
                       ) : (
-                        <label className="flex flex-col items-center justify-center p-5 border border-dashed border-border rounded-xl cursor-pointer hover:border-forest/50 bg-card hover:bg-surface-container-low/50 transition-colors">
-                          <Upload className="size-5 text-forest/70 mb-1.5" />
+                        <label className="battle-sheet-upload">
+                          <Upload className="size-5 text-forest/70" aria-hidden="true" />
                           <span className="text-xs font-semibold text-ink">
                             Upload a text passage
                           </span>
-                          <span className="text-[11px] text-muted-foreground mt-0.5">
-                            Text files up to 1 MB. Choose Library for PDF notes.
+                          <span className="text-[11px] text-muted-foreground">
+                            Text files up to 1 MB.
                           </span>
                           <input
                             type="file"
@@ -552,520 +609,127 @@ export function HostBattleModal({
                     </div>
                   )}
 
-                  {sourceType === "library" && (
-                    <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                      {libraryMaterials.length === 0 ? (
-                        <p className="text-center text-muted-foreground py-4 text-xs">
-                          No course materials found in library.
-                        </p>
-                      ) : (
-                        libraryMaterials.map((mat: any) => (
-                          <div
-                            key={mat.id}
-                            onClick={() => {
-                              setSelectedLibraryMat({
-                                id: mat.id,
-                                title: mat.title,
-                                course: mat.course,
-                              });
-                              if (!battleTitle) setBattleTitle(mat.title);
-                            }}
-                            className={cn(
-                              "flex items-center justify-between p-2.5 rounded-xl border cursor-pointer text-xs transition-all active:scale-[0.99]",
-                              selectedLibraryMat?.id === mat.id
-                                ? "border-forest bg-forest/5 text-forest font-semibold shadow-xs"
-                                : "border-border bg-card hover:bg-surface-container-low",
-                            )}
-                          >
-                            <div className="truncate pr-2">
-                              <p className="truncate text-ink font-medium">{mat.title}</p>
-                              <p className="text-[10px] text-muted-foreground font-mono">
-                                {mat.course}
-                              </p>
-                            </div>
-                            {selectedLibraryMat?.id === mat.id && (
-                              <Check className="size-4 text-forest shrink-0" />
-                            )}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  )}
-
                   {sourceType === "voice" && (
-                    <div className="flex flex-col items-center justify-center py-3 space-y-2.5 bg-card rounded-xl border border-border p-4">
+                    <div className="battle-sheet-voice">
                       {isRecording ? (
                         <div className="flex items-center gap-3">
-                          <span className="size-3 rounded-full bg-destructive animate-ping" />
+                          <span className="size-2.5 animate-ping rounded-full bg-destructive" />
                           <span className="font-mono text-xs font-bold text-destructive">
-                            Recording audio ({recordingDuration}s)
+                            Recording ({recordingDuration}s)
                           </span>
                           <Button
                             type="button"
                             size="sm"
                             onClick={stopVoiceRecording}
-                            className="h-8 rounded-full bg-destructive text-white gap-1.5 font-semibold text-xs px-3"
+                            className="rounded-full bg-destructive text-white"
                           >
-                            <Square className="size-3 fill-current" />
-                            <span>Stop & Transcribe</span>
+                            <Square className="size-3 fill-current" aria-hidden="true" /> Stop
                           </Button>
                         </div>
                       ) : (
                         <Button
                           type="button"
                           onClick={startVoiceRecording}
-                          className="h-9 rounded-full bg-forest text-white hover:bg-forest/90 font-semibold text-xs gap-2 px-5 shadow-xs active:scale-[0.98]"
+                          className="rounded-full bg-forest text-white"
                         >
-                          <Mic className="size-3.5 text-brass-soft" />
-                          <span>Record Voice Exam Prompt (Whisper)</span>
+                          <Mic className="size-3.5" aria-hidden="true" /> Record prompt
                         </Button>
                       )}
-
                       {voiceTranscript && (
-                        <div className="w-full p-3 rounded-xl bg-surface-container-low border border-border text-xs text-ink">
-                          <span className="eyebrow text-brass-ink block mb-0.5">
-                            Transcribed Prompt
-                          </span>
-                          <p className="italic text-ink-soft leading-relaxed">
-                            "{voiceTranscript}"
-                          </p>
-                        </div>
+                        <p className="mt-2 text-xs italic leading-relaxed text-ink-soft">
+                          “{voiceTranscript}”
+                        </p>
                       )}
                     </div>
                   )}
                 </div>
-              </div>
+              </details>
             </div>
 
-            {/* Card 2: Format & Stakes (Bento Grid) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Examination Format */}
-              <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 space-y-3">
-                <label className="eyebrow block text-ink-soft">Examination Format</label>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMode("mcq")}
-                    className={cn(
-                      "p-3 rounded-xl border flex flex-col items-start gap-1 text-left transition-all cursor-pointer active:scale-[0.98]",
-                      mode === "mcq"
-                        ? "border-forest bg-card shadow-xs ring-1 ring-forest/30"
-                        : "border-border bg-card/60 hover:bg-card text-muted-foreground",
-                    )}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <Zap
-                        className={cn(
-                          "size-4",
-                          mode === "mcq" ? "text-forest" : "text-muted-foreground",
-                        )}
-                      />
-                      {mode === "mcq" && <Check className="size-3.5 text-forest" />}
-                    </div>
-                    <span className="text-xs font-semibold text-ink mt-1">MCQ Blitz</span>
-                    <span className="text-[10px] text-muted-foreground leading-tight">
-                      Timed Speed Arena
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setMode("theory")}
-                    className={cn(
-                      "p-3 rounded-xl border flex flex-col items-start gap-1 text-left transition-all cursor-pointer active:scale-[0.98]",
-                      mode === "theory"
-                        ? "border-forest bg-card shadow-xs ring-1 ring-forest/30"
-                        : "border-border bg-card/60 hover:bg-card text-muted-foreground",
-                    )}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <BookOpen
-                        className={cn(
-                          "size-4",
-                          mode === "theory" ? "text-forest" : "text-muted-foreground",
-                        )}
-                      />
-                      {mode === "theory" && <Check className="size-3.5 text-forest" />}
-                    </div>
-                    <span className="text-xs font-semibold text-ink mt-1">Theory Duel</span>
-                    <span className="text-[10px] text-muted-foreground leading-tight">
-                      Deep Derivations
-                    </span>
-                  </button>
-                </div>
-
-                {/* Pace */}
-                <div>
-                  <span className="text-[11px] font-medium text-muted-foreground block mb-1.5">
-                    {mode === "mcq" ? "Pace per Question" : "Evaluation"}
-                  </span>
-                  {mode === "mcq" ? (
-                    <div className="flex items-center gap-1.5">
-                      {[10, 20, 30, 60].map((sec) => (
-                        <button
-                          key={sec}
-                          type="button"
-                          onClick={() => {
-                            setTimePerQuestion(sec);
-                            setCustomTime("");
-                          }}
-                          className={cn(
-                            "flex-1 h-8 rounded-lg border text-xs font-mono font-semibold transition-all cursor-pointer active:scale-[0.97]",
-                            timePerQuestion === sec && !customTime
-                              ? "border-forest bg-forest text-white"
-                              : "border-border bg-card hover:bg-surface-container text-ink",
-                          )}
-                        >
-                          {sec}s
-                        </button>
-                      ))}
-                      <Input
-                        value={customTime}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          setCustomTime(e.target.value);
-                          if (val > 0) setTimePerQuestion(val);
-                        }}
-                        placeholder="Sec"
-                        className="w-14 h-8 text-xs rounded-lg text-center border-border font-mono bg-card"
-                      />
-                    </div>
-                  ) : (
-                    <div className="h-8 rounded-lg border border-border bg-card px-3 flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-medium text-ink">Untimed session</span>
-                      <span className="text-[10px]">Photo / Audio / Text</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Question Count Selection */}
-                <div className="pt-1 border-t border-border/50">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      AI Question Count
-                    </span>
-                    <span className="text-[10px] font-mono text-forest font-semibold">
-                      {customQuestionCount ? `${customQuestionCount} Qs` : `${questionCount} Qs`}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {(maxQuestions === 5 ? [5] : [5, 10, 15, 20]).map((count) => (
-                      <button
-                        key={count}
-                        type="button"
-                        onClick={() => {
-                          setQuestionCount(count);
-                          setCustomQuestionCount("");
-                        }}
-                        className={cn(
-                          "flex-1 h-8 rounded-lg border text-xs font-mono font-semibold transition-all cursor-pointer active:scale-[0.97]",
-                          questionCount === count && !customQuestionCount
-                            ? "border-forest bg-forest text-white shadow-xs"
-                            : "border-border bg-card hover:bg-surface-container text-ink",
-                        )}
-                      >
-                        {count} Qs
-                      </button>
-                    ))}
-                    <Input
-                      value={customQuestionCount}
-                      type="number"
-                      min={1}
-                      max={maxQuestions}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setCustomQuestionCount(e.target.value);
-                        if (val > 0) setQuestionCount(val);
-                      }}
-                      placeholder="Custom"
-                      className="w-16 h-8 text-xs rounded-lg text-center border-border font-mono bg-card"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Buy-in Stakes & Pot Dynamics */}
-              <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="eyebrow text-ink-soft">Buy-In Stake</label>
-                  <span className="text-[10px] font-mono text-brass-ink font-semibold">
-                    Escrow Locked
-                  </span>
-                </div>
-
-                {/* Stake Presets */}
-                <div className="flex items-center gap-1.5">
-                  {[0, 5, 10, 20, 50].map((pts) => (
-                    <button
-                      key={pts}
-                      type="button"
-                      onClick={() => {
-                        setStakeAmount(pts);
-                        setCustomStake("");
-                      }}
-                      className={cn(
-                        "flex-1 h-8 rounded-lg border text-xs font-mono font-semibold transition-all cursor-pointer active:scale-[0.97]",
-                        stakeAmount === pts && !customStake
-                          ? "border-brass bg-brass text-white shadow-xs"
-                          : "border-border bg-card hover:bg-surface-container text-ink",
-                      )}
-                    >
-                      {pts === 0 ? "Free" : `${pts}`}
-                    </button>
-                  ))}
-                  <Input
-                    value={customStake}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setCustomStake(e.target.value);
-                      if (val >= 0) setStakeAmount(val);
-                    }}
-                    placeholder="Custom"
-                    className="w-16 h-8 text-xs rounded-lg text-center border-border font-mono bg-card"
-                  />
-                </div>
-
-                {/* Pot Math Breakdown */}
-                <div className="p-3 rounded-xl bg-card border border-border flex items-center justify-between">
-                  <div className="text-xs">
-                    <span className="eyebrow block text-muted-foreground">Total Pot</span>
-                    <span className="text-[11px] text-muted-foreground font-mono">
-                      {stakeAmount} pts × {selectedFighterIds.length} scholars
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 font-display text-xl font-medium text-brass tnum">
-                    <Coins className="size-4.5" />
-                    <span>{totalPot} pts</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 3: Fighter Roster & Wallet Scan */}
-            <div className="rounded-2xl border border-border/80 bg-surface-container-low/40 p-4 sm:p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Users className="size-4 text-forest" />
-                  <span className="eyebrow text-ink-soft">
-                    Invited Scholars ({selectedFighterIds.length} of {members.length})
-                  </span>
-                </div>
-
-                {!isDirectPeer && members.length > 1 && (
+            <div className="battle-sheet-invite">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Invite
+                </span>
+                {members.length > 1 && (
                   <button
                     type="button"
                     onClick={() => {
-                      if (selectAll) {
-                        setSelectAll(false);
-                        setSelectedFighterIds([currentUser.id]);
-                      } else {
-                        setSelectAll(true);
-                        setSelectedFighterIds(members.map((m) => m.id));
-                      }
+                      const next = !selectAll;
+                      setSelectAll(next);
+                      setSelectedFighterIds(
+                        next ? members.map((member: any) => member.id) : [currentUser.id],
+                      );
                     }}
-                    className="text-xs font-semibold text-forest hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-brand"
                   >
-                    {selectAll ? "Select None" : "Select All Group"}
+                    {selectAll ? "Select none" : "Select all"}
                   </button>
                 )}
               </div>
-
-              {/* Wallet Advisory Banner (Refined, Non-Jarring) */}
-              {underfundedMembers.length > 0 && stakeAmount > 0 && (
-                <div className="p-3.5 rounded-xl bg-brass/10 border border-brass/30 text-xs space-y-2">
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle className="size-4 text-brass shrink-0 mt-0.5" />
-                    <div className="min-w-0">
-                      <p className="font-semibold text-ink">
-                        Wallet Notice: {underfundedMembers.length} scholar(s) hold less than{" "}
-                        {stakeAmount} pts
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Choose a resolution so the lobby starts seamlessly:
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={handleAutoCapStake}
-                      className="h-7 text-[11px] rounded-full border-brass/50 text-brass-ink hover:bg-brass/20 font-semibold px-3"
-                    >
-                      📉 Auto-Cap to {Math.max(0, minBalance)} pts
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={handleBenchUnderfunded}
-                      className="h-7 text-[11px] rounded-full border-border text-ink hover:bg-card font-semibold px-3"
-                    >
-                      👤 Bench Underfunded
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={handleSponsorAll}
-                      className="h-7 text-[11px] rounded-full bg-brand/10 border-brand/40 text-brand hover:bg-brand/20 font-semibold px-3"
-                    >
-                      🤝 Sponsor All ({underfundedMembers.length})
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Roster List */}
-              <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+              <div className="battle-sheet-invite-list max-h-44 space-y-1.5 overflow-y-auto">
                 {isLoadingMembers ? (
-                  <div className="py-6 text-center text-muted-foreground flex items-center justify-center gap-2">
-                    <Loader2 className="size-4 animate-spin text-forest" />
-                    <span className="text-xs">Scanning student ledger...</span>
+                  <div className="flex items-center justify-center gap-2 py-5 text-xs text-muted-foreground">
+                    <Loader2 className="size-4 animate-spin text-forest" aria-hidden="true" />{" "}
+                    Loading people…
                   </div>
                 ) : members.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-4 text-xs">
-                    No active contestants detected.
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    No people found in this conversation.
                   </p>
                 ) : (
-                  members.map((member) => {
+                  members.map((member: any) => {
                     const isHost = member.id === currentUser.id;
                     const isSelected = selectedFighterIds.includes(member.id);
-                    const isSponsored = sponsoredFighterIds.includes(member.id);
-                    const isBroke =
-                      isSelected && !isHost && !isSponsored && member.points < stakeAmount;
-
                     return (
-                      <div
+                      <button
                         key={member.id}
+                        type="button"
                         onClick={() => toggleFighter(member.id)}
-                        className={cn(
-                          "flex items-center justify-between p-2.5 rounded-xl border text-xs cursor-pointer transition-all active:scale-[0.99]",
-                          isBroke
-                            ? "border-brass/50 bg-brass/5"
-                            : isSelected
-                              ? "border-forest/40 bg-card shadow-xs"
-                              : "border-border/60 bg-surface-container-low/40 opacity-60 hover:opacity-100",
-                        )}
+                        disabled={isHost}
+                        className={cn("battle-sheet-invite-row", isSelected && "is-selected")}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar className="size-7 border border-border">
-                            <AvatarImage src={member.avatar_url || undefined} />
-                            <AvatarFallback className="text-[10px] font-bold bg-forest text-white">
-                              {member.full_name?.[0] || "S"}
-                            </AvatarFallback>
-                          </Avatar>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold truncate text-ink">
-                                {member.full_name} {isHost && "(Host)"}
-                              </span>
-                              {isSponsored && (
-                                <Badge
-                                  variant="outline"
-                                  className="text-[9px] h-4 px-1.5 bg-brand/10 border-brand/30 text-brand font-bold"
-                                >
-                                  Sponsored
-                                </Badge>
-                              )}
-                            </div>
-                            <span className="text-[10px] text-muted-foreground font-mono block">
-                              @{member.username || "student"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          {/* Wallet Balance */}
-                          <div
-                            className={cn(
-                              "px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono flex items-center gap-1 tnum",
-                              member.points < stakeAmount && !isSponsored
-                                ? "bg-brass/15 text-brass-ink"
-                                : "bg-surface-container text-ink-soft",
-                            )}
-                          >
-                            <Coins className="size-3 text-brass" />
-                            <span>{member.points} pts</span>
-                          </div>
-
-                          {/* Sponsor Toggle */}
-                          {!isHost && isSelected && member.points < stakeAmount && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSponsor(member.id);
-                              }}
-                              className={cn(
-                                "h-6 px-2 text-[10px] rounded-full",
-                                isSponsored
-                                  ? "text-brand font-bold"
-                                  : "text-muted-foreground hover:text-ink",
-                              )}
-                            >
-                              {isSponsored ? "Sponsoring" : "Sponsor"}
-                            </Button>
-                          )}
-
-                          {/* Custom Checkbox */}
-                          <div
-                            className={cn(
-                              "size-5 rounded-md grid place-items-center border transition-colors",
-                              isSelected
-                                ? "bg-forest border-forest text-white"
-                                : "border-border text-transparent",
-                            )}
-                          >
-                            <Check className="size-3 stroke-[2.5]" />
-                          </div>
-                        </div>
-                      </div>
+                        <span className={cn("battle-sheet-checkbox", isSelected && "is-checked")}>
+                          <Check aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink">
+                          @{member.username || member.full_name || "student"}
+                        </span>
+                        {isHost && (
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            Host
+                          </span>
+                        )}
+                      </button>
                     );
                   })
                 )}
               </div>
+              {underfundedMembers.length > 0 && stakeAmount > 0 && (
+                <p className="rounded-xl border border-brass/30 bg-brass/10 px-3 py-2 text-[11px] leading-relaxed text-brass-ink">
+                  {underfundedMembers.length} player(s) have less than {stakeAmount} pts. Their
+                  stake needs sponsorship or a lower stake.
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Anchored Footer CTA (Button-in-Button Architecture) */}
-          <div className="app-battle-footer px-6 py-4 border-t border-border/70 bg-surface-container-low/40 flex items-center justify-between gap-4">
-            <div className="hidden sm:block text-xs">
-              <span className="eyebrow block">Match Stakes</span>
-              <span className="font-semibold text-ink">
-                {selectedFighterIds.length} scholar(s) •{" "}
-                <span className="font-mono text-brass font-bold tnum">{totalPot} pts</span> pot
-              </span>
-            </div>
-
+          <div className="battle-sheet-footer">
             <button
               type="button"
               disabled={isCreating || selectedFighterIds.length === 0}
               onClick={handleLaunchBattle}
-              className={cn(
-                "w-full sm:w-auto flex-1 sm:flex-initial h-12 rounded-full bg-forest hover:bg-forest/90 text-white flex items-center justify-between sm:justify-start gap-4 pl-6 pr-2 font-semibold text-xs sm:text-sm shadow-lift hover:shadow-pop transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none",
-              )}
+              className="battle-sheet-submit"
             >
               {isCreating ? (
-                <div className="flex items-center gap-2.5 py-1">
-                  <Loader2 className="size-4 animate-spin text-brass-soft" />
-                  <span>Synthesizing Exam Questions...</span>
-                </div>
-              ) : (
                 <>
-                  <span>{isDirectPeer ? `Send 1v1 Challenge` : `Launch Arena Challenge`}</span>
-
-                  {/* Nested Trailing Action Chip */}
-                  <span className="h-8 px-3 rounded-full bg-white/15 text-brass-soft font-mono font-bold text-xs flex items-center gap-1.5 shrink-0">
-                    <Coins className="size-3 text-brass-soft" />
-                    <span>{totalPot} pts</span>
-                    <ArrowRight className="size-3.5 ml-0.5" />
-                  </span>
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  Preparing questions…
                 </>
+              ) : isDirectPeer ? (
+                "Send 1v1 challenge"
+              ) : (
+                "Create and invite"
               )}
             </button>
           </div>
@@ -1074,4 +738,3 @@ export function HostBattleModal({
     </Dialog>
   );
 }
-
