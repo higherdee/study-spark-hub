@@ -5216,3 +5216,22 @@ button:active:not(:disabled),
     transition: none;
   }
 }
+
+/* Keep Today page lead cards separated instead of touching/overlapping. */
+.native-today-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.native-today-lead > .native-study-graph {
+  margin-top: 0;
+}
+.native-today-lead > .native-boss-prompt {
+  padding-top: 8px;
+}
+@media (max-width: 699px) {
+  .native-today-lead {
+    gap: 16px;
+  }
+}
