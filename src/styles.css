@@ -5235,3 +5235,49 @@ button:active:not(:disabled),
     gap: 16px;
   }
 }
+
+/* Math and chat overflow safeguards: keep wide equations/bubbles inside the chat column */
+.native-app .native-ai-page .boss-transcript {
+  overflow-x: hidden;
+}
+.boss-message,
+.boss-message-content,
+.boss-response,
+.app-peer-message-row,
+.app-peer-message-bubble {
+  min-width: 0;
+  max-width: 100%;
+}
+.boss-message.is-user {
+  width: 100%;
+}
+.boss-response .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 0.75rem 0;
+  padding: 0.2rem 0;
+}
+.boss-response .katex-display > .katex {
+  max-width: 100%;
+}
+.boss-response p:empty,
+.boss-response li:empty {
+  display: none;
+}
+.boss-response li > p {
+  margin-top: 0.3rem;
+  margin-bottom: 0.3rem;
+}
+.boss-response li > p:first-child {
+  margin-top: 0;
+}
+.boss-response li > p:last-child {
+  margin-bottom: 0;
+}
+.app-peer-message-list {
+  overflow-x: hidden;
+}
+.katex-display {
+  max-width: 100%;
+}

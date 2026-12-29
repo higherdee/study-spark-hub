@@ -47,6 +47,7 @@ import {
   Search,
   Copy,
   MessageSquare,
+  Link2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
@@ -1575,7 +1576,7 @@ function AssistantPage() {
                         {(m.content || m.quizData || m.flashcardsData) && activeThreadId && (
                           <button
                             type="button"
-                            className="text-xs text-muted-foreground hover:text-primary min-h-10"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-brand/30 hover:text-primary"
                             onClick={async () => {
                               try {
                                 const shared = await shareAnswerServerFn({
@@ -1608,6 +1609,7 @@ function AssistantPage() {
                               }
                             }}
                           >
+                            <Link2 className="size-3.5" aria-hidden="true" />
                             Share answer link
                           </button>
                         )}

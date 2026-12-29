@@ -46,13 +46,24 @@ export function normalizeMathDelimiters(raw: string): string {
         )
         .join("")
         .split(/(\$\$[\s\S]*?\$\$|(?<!\\)\$[^$\n]+\$)/g)
-        .map((segment, n) => (n % 2 ? segment : wrapBareTex(segment)))
+        .map((segment, n) => (n % 2 ? segment : wrapBareTex(cleanupMathSegment(segment))))
         .join("");
     })
     .join("");
 }
+
+/**
+ * Removes stray math delimiters left behind by malformed model output and
+ * collapses excessive blank lines that create large gaps in chat messages.
+ */
+function cleanupMathSegment(segment: string) {
+  return segment.replace(/(?:\\\\|\\)[\[\]]/g, "").replace(/(?:\r?\n[ \t]*){3,}/g, "\n\n");
+}
 function wrapBareTex(raw: string) {
-  raw=raw.replace(/\\\\(?=(?:frac|dfrac|tfrac|sqrt|binom|mathrm|mathbf|text|overline|underline|vec|hat|bar|boxed)\b)/g,"\\");
+  raw = raw.replace(
+    /\\\\(?=(?:frac|dfrac|tfrac|sqrt|binom|mathrm|mathbf|text|overline|underline|vec|hat|bar|boxed)\b)/g,
+    "\\",
+  );
   const command =
     /\\(frac|dfrac|tfrac|sqrt|binom|mathrm|mathbf|text|overline|underline|vec|hat|bar|boxed)(?:\[[^\]]*\])?\s*\{/g;
   let output = "",
