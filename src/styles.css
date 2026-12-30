@@ -4796,8 +4796,8 @@ button:active:not(:disabled),
     var(--background);
 }
 .native-app .native-ai-page .native-ai-toolbar {
-  background: color-mix(in srgb, var(--background) 86%, transparent) !important;
-  backdrop-filter: blur(18px);
+  background: var(--background) !important;
+  backdrop-filter: none;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 }
 .native-app .native-ai-page .boss-transcript {
@@ -4811,6 +4811,8 @@ button:active:not(:disabled),
   width: 100%;
   max-width: 860px;
   margin-inline: auto;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
   animation: chat-msg-in 340ms var(--ease-out) both;
 }
 .boss-message.is-user {

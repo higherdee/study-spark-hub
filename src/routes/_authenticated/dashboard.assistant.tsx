@@ -215,6 +215,7 @@ function AssistantPage() {
   const [headerTucked, setHeaderTucked] = useState(false);
   const lastTranscriptScrollTop = useRef(0);
   const lastHeaderToggleAt = useRef(0);
+  const streamingAnswerRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
@@ -1014,13 +1015,18 @@ function AssistantPage() {
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let pending = "";
+        let lastPaintAt = 0;
         const applyEvent = (event: string) => {
           const data = event.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
           if (!data || data === "[DONE]") return;
           const chunk = JSON.parse(data) as { type?: string; delta?: string; text?: string; errorText?: string };
           if (chunk.type === "text-delta") {
             streamedAnswer += chunk.delta ?? chunk.text ?? "";
-            setMessages((prev) => prev.map((message) => message.id === assistantId ? { ...message, content: streamedAnswer } : message));
+            const now = Date.now();
+            if (now - lastPaintAt > 80 && streamingAnswerRef.current) {
+              streamingAnswerRef.current.textContent = streamedAnswer;
+              lastPaintAt = now;
+            }
           } else if (chunk.type === "error") {
             throw new Error(chunk.errorText || "Boss AI stopped before finishing its reply.");
           }
@@ -1035,11 +1041,8 @@ function AssistantPage() {
         }
         if (pending.trim()) applyEvent(pending);
         if (!streamedAnswer.trim()) throw new Error("Boss AI returned an empty reply. Please retry.");
-        await Promise.all([
-          qc.invalidateQueries({ queryKey: ["chat-messages", targetThreadId] }),
-          qc.invalidateQueries({ queryKey: ["chat-threads", user?.id] }),
-        ]);
-        refetchThreads();
+        setMessages((prev) => prev.map((message) => message.id === assistantId ? { ...message, content: streamedAnswer } : message));
+        void qc.invalidateQueries({ queryKey: ["chat-threads", user?.id] });
         sendDeviceNotification("Boss AI Response Ready", { body: streamedAnswer.slice(0, 110).replace(/[#*`\n]/g, " ").trim() }).catch(() => {});
         return;
       }
@@ -1078,7 +1081,8 @@ function AssistantPage() {
     } catch (err: any) {
       console.error("Boss AI query execution error:", err);
       if (streamedAnswer) {
-        setMessages((prev) => prev.map((message) => message.id === assistantId ? { ...message, content: `${message.content}\n\n*Connection interrupted. The reply above may be incomplete.*` } : message));
+        const partial = `${streamedAnswer}\n\n*Connection interrupted. The reply above may be incomplete.*`;
+        setMessages((prev) => prev.map((message) => message.id === assistantId ? { ...message, content: partial } : message));
       } else {
         setMessages((prev) => prev.filter((message) => message.id !== assistantId));
       }
@@ -1647,9 +1651,12 @@ function AssistantPage() {
                     {isAssistant ? (
                       <div className="space-y-2">
                         {thinking && !m.content && (
-                          <div className="flex items-center gap-1.5 py-1 text-xs font-medium text-muted-foreground" role="status" aria-label="Boss AI is typing">
-                            <span className="size-1.5 rounded-full bg-primary animate-pulse" />
-                            Boss AI is typing
+                          <div className="py-1" role="status" aria-label="Boss AI is typing">
+                            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                              <span className="size-1.5 rounded-full bg-primary" />
+                              Boss AI is typing
+                            </div>
+                            <div ref={streamingAnswerRef} className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink" />
                           </div>
                         )}
                         {m.content && (
@@ -1725,7 +1732,7 @@ function AssistantPage() {
             })
           )}
 
-          {thinking && (
+          {thinking && !messages.some((message) => message.role === "assistant" && !message.content) && (
             <div
               role="status"
               className="boss-thinking flex items-center gap-3 text-sm text-muted-foreground p-2"
