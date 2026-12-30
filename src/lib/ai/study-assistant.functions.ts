@@ -11,10 +11,7 @@ import { askGeminiAI, askGeminiVisionAI, getGroqApiKey } from "@/lib/gemini";
 export { getGroqApiKey };
 
 function usableQuestion(q: any, objective: boolean) {
-  // Objective generation asks providers for an explanation, while theory sets
-  // include modelAnswer. Accept either field and normalize below.
-  return q && typeof q.question === "string" && q.question.trim()
-    && (typeof q.modelAnswer === "string" && q.modelAnswer.trim() || objective && typeof q.explanation === "string" && q.explanation.trim())
+  return q && typeof q.question === "string" && q.question.trim() && typeof q.modelAnswer === "string" && q.modelAnswer.trim()
     && (!objective || Array.isArray(q.options) && q.options.length === 4 && q.options.every((o: unknown) => typeof o === "string" && o.trim()) && Number.isInteger(q.correctOptionIndex) && q.correctOptionIndex >= 0 && q.correctOptionIndex < 4);
 }
 function usableCard(c: any) { return c && typeof c.front === "string" && c.front.trim() && typeof c.back === "string" && c.back.trim(); }
@@ -964,7 +961,7 @@ ${
         ? q.correctOptionIndex
         : 0,
       marks: typeof q.marks === "number" ? q.marks : 5,
-      modelAnswer: String(q.modelAnswer || q.explanation),
+      modelAnswer: String(q.modelAnswer || q.explanation || "Comprehensive model answer covering boundary conditions and derivation."),
       explanation: String(q.explanation || "Detailed explanation of key principles and examination criteria."),
     }));
 
@@ -1176,11 +1173,6 @@ Context: "${resolvedContext.slice(0, 3000)}"
 Constraints:
 - DO NOT USE EMOJIS WHATSOEVER.
 - Use LaTeX notation for any math formulas ($...$).
-- Give each card one clear retrieval goal. Use specific prompts that make the learner recall, compare, calculate, apply, or diagnose a common mistake.
-- Keep the front concise. On the back, give the correct answer first, then a short reason or practical example when it helps understanding.
-- For calculations, show the key formula and enough working to check the result. For definitions, include a distinguishing feature or example.
-- Cover different important ideas without repeating the same fact. Use only the supplied context and established subject knowledge; do not invent quotations, page numbers, or citations.
-- For fill-in-the-blank cards, put one meaningful blank on the front and give the exact missing term plus a brief explanation on the back.
 - Output ONLY a valid JSON array of objects:
 [
   {

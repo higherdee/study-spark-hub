@@ -122,7 +122,7 @@ export function InChatFlashcardsWidget({ data, onSelectCount }: InChatFlashcards
   const masteredCount = Object.values(confidenceMap).filter((v) => v === "mastered").length;
 
   return (
-    <div className="w-full mt-3 rounded-2xl border border-border/80 bg-card p-3.5 sm:p-5 select-none shadow-xs space-y-4 font-sans">
+    <div className="w-full mt-3 rounded-2xl border border-border/80 bg-card/60 backdrop-blur-xs p-3.5 sm:p-5 select-none shadow-xs space-y-4 font-sans">
       {/* Deck Header */}
       <div className="flex items-center justify-between pb-2 border-b border-border/60">
         <div className="flex items-center gap-2">
@@ -176,40 +176,116 @@ export function InChatFlashcardsWidget({ data, onSelectCount }: InChatFlashcards
         />
       </div>
 
-      <article data-flashcard-color={currentIndex % 5} className="study-flashcard-face min-h-[240px] rounded-3xl border border-border/70 p-5 sm:p-7">
-        <div className="flex items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full bg-background/70 px-3 py-1.5 text-[11px] font-bold text-foreground">
-            {isFlipped ? <CheckCircle2 className="size-3.5" /> : <Sparkles className="size-3.5" />}
-            {isFlipped ? "ANSWER" : "QUICK RECALL"}
-          </span>
-          <span className="text-xs font-semibold tabular-nums text-muted-foreground">
-            {String(currentIndex + 1).padStart(2, "0")} <span className="opacity-50">/</span> {String(total).padStart(2, "0")}
-          </span>
-        </div>
-
-        <div className="flex min-h-[148px] items-center py-7">
-          <AiMessageRenderer
-            content={isFlipped ? currentCard?.back || "" : currentCard?.front || ""}
-            className="w-full text-left text-lg font-semibold leading-relaxed text-foreground sm:text-xl [&_p]:mb-0"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-foreground/10 pt-4">
-          {!isFlipped ? (
-            <Button onClick={() => setIsFlipped(true)} className="h-10 rounded-xl px-5 text-sm font-semibold shadow-none">
-              Reveal answer <ChevronRight className="ml-1 size-4" />
-            </Button>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-semibold text-muted-foreground">How well did you know it?</span>
-              <button type="button" onClick={() => markConfidence("again")} className={cn("rounded-xl border px-3 py-2 text-xs font-bold", confidenceMap[currentIndex] === "again" ? "border-amber-500 bg-amber-100 text-amber-900" : "border-border/70 bg-background/60 text-foreground hover:bg-background")}>Review</button>
-              <button type="button" onClick={() => markConfidence("good")} className={cn("rounded-xl border px-3 py-2 text-xs font-bold", confidenceMap[currentIndex] === "good" ? "border-sky-500 bg-sky-100 text-sky-900" : "border-border/70 bg-background/60 text-foreground hover:bg-background")}>Good</button>
-              <button type="button" onClick={() => markConfidence("mastered")} className={cn("rounded-xl border px-3 py-2 text-xs font-bold", confidenceMap[currentIndex] === "mastered" ? "border-emerald-600 bg-emerald-100 text-emerald-900" : "border-border/70 bg-background/60 text-foreground hover:bg-background")}>Got it</button>
-            </div>
+      {/* ========================================================================= */}
+      {/* REAL PHYSICAL 3D FLIP INDEX CARD (Perspective & KaTeX Math Rendering)   */}
+      {/* ========================================================================= */}
+      <div
+        className="w-full relative [perspective:1200px] cursor-pointer group"
+        onClick={() => setIsFlipped((prev) => !prev)}
+      >
+        <div
+          className={cn(
+            "relative w-full min-h-[220px] sm:min-h-[250px] rounded-2xl transition-transform duration-500 [transform-style:preserve-3d]",
+            isFlipped && "[transform:rotateY(180deg)]"
           )}
-          <span className="text-[11px] font-medium text-muted-foreground">{masteredCount} mastered</span>
+        >
+          {/* FRONT FACE (Question / Concept) */}
+          <div data-flashcard-color={currentIndex % 5} className="study-flashcard-face absolute inset-0 w-full h-full [backface-visibility:hidden] rounded-2xl border border-border/80 bg-card p-5 sm:p-6 flex flex-col justify-between shadow-md hover:shadow-lg transition-all dark:bg-ink/95">
+            {/* Index card header margin tab */}
+            <div className="flex items-center justify-between pb-2 border-b border-border/40">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10">
+                <Sparkles className="size-3" /> Concept / Question
+              </span>
+              <span className="text-[10px] font-mono text-muted-foreground font-semibold">
+                {String(currentIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+              </span>
+            </div>
+
+            {/* Question Body with KaTeX Math Rendering */}
+            <div className="my-auto py-3 text-center flex flex-col items-center justify-center">
+              <AiMessageRenderer
+                content={currentCard?.front || ""}
+                className="text-center font-bold text-sm sm:text-base leading-relaxed text-foreground [&_p]:text-center [&_p]:font-bold [&_p]:text-sm sm:[&_p]:text-base [&_p]:mb-0"
+              />
+            </div>
+
+            {/* Flip hint footer */}
+            <div className="flex items-center justify-center gap-1.5 pt-2 border-t border-border/40 text-[11px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+              <RotateCcw className="size-3 transition-transform group-hover:rotate-180 duration-500" />
+              <span>Tap card to reveal answer</span>
+            </div>
+          </div>
+
+          {/* BACK FACE (Answer / Solution / Formula) */}
+          <div data-flashcard-color={currentIndex % 5} className="study-flashcard-face absolute inset-0 w-full h-full [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-2xl border border-brand/40 bg-card p-5 sm:p-6 flex flex-col justify-between shadow-md hover:shadow-lg transition-all dark:bg-ink/95 bg-linear-to-b from-brand/5 to-transparent">
+            {/* Index card header margin tab */}
+            <div className="flex items-center justify-between pb-2 border-b border-border/40">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-brand dark:text-brand flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand/10">
+                <CheckCircle2 className="size-3" /> Solution &amp; Definition
+              </span>
+              <span className="text-[10px] font-mono text-brand dark:text-brand font-semibold">
+                Answer {String(currentIndex + 1).padStart(2, "0")}
+              </span>
+            </div>
+
+            {/* Answer Body with KaTeX Math Rendering */}
+            <div className="my-auto py-2 overflow-y-auto max-h-[140px] pr-1">
+              <AiMessageRenderer
+                content={currentCard?.back || ""}
+                className="text-xs sm:text-sm leading-relaxed text-foreground [&_p]:mb-1 last:[&_p]:mb-0"
+              />
+            </div>
+
+            {/* Spaced Repetition Confidence Buttons */}
+            <div
+              className="pt-2 border-t border-border/40 flex items-center justify-between gap-1.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="text-[10px] font-semibold text-muted-foreground hidden sm:inline">
+                Rate recall:
+              </span>
+              <div className="flex items-center gap-1 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={() => markConfidence("again")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all",
+                    confidenceMap[currentIndex] === "again"
+                      ? "bg-brass/20 text-brass-ink border-brass/50"
+                      : "border-border/70 text-muted-foreground hover:text-brass-ink"
+                  )}
+                >
+                  Needs Review
+                </button>
+                <button
+                  type="button"
+                  onClick={() => markConfidence("good")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all",
+                    confidenceMap[currentIndex] === "good"
+                      ? "bg-brand/20 text-brand border-brand/50"
+                      : "border-border/70 text-muted-foreground hover:text-brand"
+                  )}
+                >
+                  Good
+                </button>
+                <button
+                  type="button"
+                  onClick={() => markConfidence("mastered")}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all",
+                    confidenceMap[currentIndex] === "mastered"
+                      ? "bg-brand/20 text-brand border-brand/50"
+                      : "border-border/70 text-muted-foreground hover:text-brand"
+                  )}
+                >
+                  Mastered
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </article>
+      </div>
 
       {/* Navigation Controls */}
       <div className="flex items-center justify-between pt-1">

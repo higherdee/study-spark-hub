@@ -19,7 +19,6 @@ import { AppShell, type NavItem } from "@/components/app-shell";
 import { isProfileComplete, useIsAdmin, useProfile } from "@/lib/profile";
 import { Button } from "@/components/ui/button";
 import { DashboardOnboardingModal } from "@/components/onboarding/dashboard-onboarding-modal";
-import { AppWalkthroughGuide } from "@/components/onboarding/app-walkthrough-guide";
 import { GuideContext } from "@/components/onboarding/guide-context";
 import { AntiVpnShield } from "@/components/security/anti-vpn-shield";
 import { SyllaPlusModal } from "@/components/syllaplus-modal";
@@ -82,7 +81,6 @@ function DashboardLayout() {
 
   // Onboarding Modal & SyllaPlus Modal States
   const [manualSetupOpen, setManualSetupOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
   const [plusModalOpen, setPlusModalOpen] = useState(false);
 
   const profileComplete = isProfileComplete(profile);
@@ -139,9 +137,9 @@ function DashboardLayout() {
   return (
     <GuideContext.Provider
       value={{
-        isOpen: tourOpen,
-        openGuide: () => setTourOpen(true),
-        closeGuide: () => setTourOpen(false),
+        isOpen: manualSetupOpen,
+        openGuide: () => setManualSetupOpen(true),
+        closeGuide: () => setManualSetupOpen(false),
       }}
     >
       <AppShell
@@ -236,11 +234,9 @@ function DashboardLayout() {
           }}
           onComplete={() => {
             setManualSetupOpen(false);
-            setTourOpen(true);
           }}
         />
       )}
-      <AppWalkthroughGuide isOpen={tourOpen} onClose={() => setTourOpen(false)} />
 
       {/* SyllaPlus Membership & Renewal Modal */}
       <SyllaPlusModal

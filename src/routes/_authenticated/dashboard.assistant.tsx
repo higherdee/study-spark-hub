@@ -161,7 +161,7 @@ const FLASHCARD_GRADIENTS = [
 function AssistantPage() {
   const { materialId, view, threadId: searchThreadId } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { user, getToken } = useAuth();
+  const { user } = useAuth();
   const { data: profile } = useProfile();
   const qc = useQueryClient();
 
@@ -212,10 +212,6 @@ function AssistantPage() {
   const { data: membership } = useMembership();
   const hasPlusAccess = membership?.paid ?? false;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [headerTucked, setHeaderTucked] = useState(false);
-  const lastTranscriptScrollTop = useRef(0);
-  const lastHeaderToggleAt = useRef(0);
-  const streamingAnswerRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
@@ -323,13 +319,6 @@ function AssistantPage() {
     const el = e.currentTarget;
     const isUp = el.scrollHeight - el.scrollTop - el.clientHeight > 140;
     setShowScrollBottom(isUp);
-    const now = performance.now();
-    const delta = el.scrollTop - lastTranscriptScrollTop.current;
-    if (Math.abs(delta) > 8 && now - lastHeaderToggleAt.current > 90) {
-      setHeaderTucked(delta > 0 && el.scrollTop > 72);
-      lastHeaderToggleAt.current = now;
-    }
-    lastTranscriptScrollTop.current = el.scrollTop;
   };
 
   // Query Recent Chat Threads
@@ -989,63 +978,7 @@ function AssistantPage() {
   // Execute standard AI query through Groq with formatting
   async function executeStandardAiQuery(queryText: string, targetThreadId: string) {
     setThinking(true);
-    const assistantId = crypto.randomUUID();
-    let streamedAnswer = "";
-    const useStreaming = !activeDocContext?.id;
     try {
-      if (useStreaming) {
-        const token = await getToken();
-        if (!token) throw new Error("Your sign-in session expired. Please sign in again.");
-        const history = messages
-          .filter((message) => message.role === "user" || message.role === "assistant")
-          .map((message) => ({ id: message.id, role: message.role, parts: [{ type: "text", text: message.content }] }));
-        if (history.at(-1)?.role !== "user" || history.at(-1)?.parts[0]?.text !== queryText) {
-          history.push({ id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text: queryText }] });
-        }
-        setMessages((prev) => [...prev, { id: assistantId, role: "assistant", content: "", timestamp: new Date().toISOString() }]);
-        const response = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ threadId: targetThreadId, messages: history }),
-        });
-        if (!response.ok || !response.body) {
-          const detail = await response.text();
-          throw new Error(detail || `Boss AI could not respond (${response.status}).`);
-        }
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let pending = "";
-        let lastPaintAt = 0;
-        const applyEvent = (event: string) => {
-          const data = event.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
-          if (!data || data === "[DONE]") return;
-          const chunk = JSON.parse(data) as { type?: string; delta?: string; text?: string; errorText?: string };
-          if (chunk.type === "text-delta") {
-            streamedAnswer += chunk.delta ?? chunk.text ?? "";
-            const now = Date.now();
-            if (now - lastPaintAt > 80 && streamingAnswerRef.current) {
-              streamingAnswerRef.current.textContent = streamedAnswer;
-              lastPaintAt = now;
-            }
-          } else if (chunk.type === "error") {
-            throw new Error(chunk.errorText || "Boss AI stopped before finishing its reply.");
-          }
-        };
-        while (true) {
-          const { value, done } = await reader.read();
-          pending += decoder.decode(value, { stream: !done });
-          const events = pending.split("\n\n");
-          pending = events.pop() || "";
-          for (const event of events) applyEvent(event);
-          if (done) break;
-        }
-        if (pending.trim()) applyEvent(pending);
-        if (!streamedAnswer.trim()) throw new Error("Boss AI returned an empty reply. Please retry.");
-        setMessages((prev) => prev.map((message) => message.id === assistantId ? { ...message, content: streamedAnswer } : message));
-        void qc.invalidateQueries({ queryKey: ["chat-threads", user?.id] });
-        sendDeviceNotification("Boss AI Response Ready", { body: streamedAnswer.slice(0, 110).replace(/[#*`\n]/g, " ").trim() }).catch(() => {});
-        return;
-      }
       const result = await askBossAiServerFn({
         data: {
           userId: user!.id,
@@ -1080,12 +1013,6 @@ function AssistantPage() {
       }).catch(() => {});
     } catch (err: any) {
       console.error("Boss AI query execution error:", err);
-      if (streamedAnswer) {
-        const partial = `${streamedAnswer}\n\n*Connection interrupted. The reply above may be incomplete.*`;
-        setMessages((prev) => prev.map((message) => message.id === assistantId ? { ...message, content: partial } : message));
-      } else {
-        setMessages((prev) => prev.filter((message) => message.id !== assistantId));
-      }
       reportStudyError(err, "Boss AI was unable to generate a response. Please retry.");
     } finally {
       setThinking(false);
@@ -1456,11 +1383,6 @@ function AssistantPage() {
       {/* MAIN CHAT & INTERACTIVE WORKSPACE */}
       {/* ========================================================================= */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-        <div
-          className="grid shrink-0"
-          style={{ gridTemplateRows: headerTucked ? "0fr" : "1fr", transition: "grid-template-rows 180ms ease-out" }}
-        >
-          <div className="min-h-0 overflow-hidden">
         {/* Mobile Header (Top-Right Recent Menu + New Chat) */}
         <div className="native-ai-toolbar flex items-center justify-between px-5 py-4 bg-background shrink-0 z-20">
           <div className="flex items-center gap-2 min-w-0">
@@ -1538,8 +1460,6 @@ function AssistantPage() {
             }}
           />
         )}
-          </div>
-        </div>
         {/* Messages Stream */}
         <div
           ref={messagesScrollRef}
@@ -1650,15 +1570,6 @@ function AssistantPage() {
 
                     {isAssistant ? (
                       <div className="space-y-2">
-                        {thinking && !m.content && (
-                          <div className="py-1" role="status" aria-label="Boss AI is typing">
-                            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                              <span className="size-1.5 rounded-full bg-primary" />
-                              Boss AI is typing
-                            </div>
-                            <div ref={streamingAnswerRef} className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink" />
-                          </div>
-                        )}
                         {m.content && (
                           <AiMessageRenderer content={m.content} className="boss-response" />
                         )}
@@ -1732,7 +1643,7 @@ function AssistantPage() {
             })
           )}
 
-          {thinking && !messages.some((message) => message.role === "assistant" && !message.content) && (
+          {thinking && (
             <div
               role="status"
               className="boss-thinking flex items-center gap-3 text-sm text-muted-foreground p-2"
