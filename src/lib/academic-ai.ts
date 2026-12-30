@@ -226,7 +226,9 @@ export async function generateFlashcards(
   const prompt = `Create ${count} high-yield study flashcards for quick revision.
 Topic: "${materialTitle}"
 Content:
-"${contextText.slice(0, 2000)}"
+"${contextText.slice(0, 12000)}"
+
+Make every card useful for active recall: give it one focused objective, use a concrete question or application, and avoid duplicate facts. Put the answer first on the back, then add a short explanation, worked step, example, or common pitfall where useful. Use only supplied content and established subject knowledge; never invent citations or page numbers. Use correct LaTeX for mathematical notation.
 
 Output ONLY a JSON array of objects:
 [

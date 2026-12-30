@@ -11,25 +11,39 @@
   display: none !important;
 }
 .study-flashcard-face[data-flashcard-color="0"] {
-  --study-card-paper: #e4eee2;
+  --study-card-paper: #d9f2df;
+  --study-card-accent: #3b9b69;
 }
 .study-flashcard-face[data-flashcard-color="1"] {
-  --study-card-paper: #f6e8dc;
+  --study-card-paper: #ffe3d6;
+  --study-card-accent: #d87948;
 }
 .study-flashcard-face[data-flashcard-color="2"] {
-  --study-card-paper: #e1edf3;
+  --study-card-paper: #d9efff;
+  --study-card-accent: #398ac1;
 }
 .study-flashcard-face[data-flashcard-color="3"] {
-  --study-card-paper: #ece5f3;
+  --study-card-paper: #eee0ff;
+  --study-card-accent: #8a63b7;
 }
 .study-flashcard-face[data-flashcard-color="4"] {
-  --study-card-paper: #f1edcf;
+  --study-card-paper: #fff0ba;
+  --study-card-accent: #b98928;
 }
 .study-flashcard-face {
-  background: var(--study-card-paper, var(--card));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--study-card-paper, var(--card)) 92%, white), var(--study-card-paper, var(--card)));
+  border-top: 3px solid var(--study-card-accent, var(--primary));
 }
 .dark .study-flashcard-face {
-  background: color-mix(in srgb, var(--study-card-paper) 13%, #15251f);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--study-card-paper) 19%, #15251f), color-mix(in srgb, var(--study-card-paper) 11%, #15251f));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-flashcard-face,
+  .study-flashcard-face * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 /*
