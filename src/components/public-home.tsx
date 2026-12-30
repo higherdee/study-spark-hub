@@ -53,7 +53,7 @@ const features = [
   },
 ];
 
-const week = [
+  const week = [
   [0, 1, 2, 1, 3, 1, 0],
   [1, 2, 1, 3, 2, 0, 1],
   [2, 3, 2, 1, 3, 2, 1],
@@ -128,23 +128,26 @@ export function PublicHome() {
             <div className="landing-trust"><span><Check /> Built around your course</span><span><Check /> Free to get started</span></div>
           </div>
 
-          <div className="landing-visual" aria-label="A preview of the Syllaboss student workspace">
-            <div className="landing-orbit landing-orbit-a" aria-hidden="true" /><div className="landing-orbit landing-orbit-b" aria-hidden="true" />
-            <div className="landing-dashboard">
-              <div className="landing-dash-top"><span className="landing-dash-brand"><span /> SYLLABOSS</span><span className="landing-dash-date">YOUR STUDY SPACE</span></div>
-              <div className="landing-dash-greeting"><div><span>MONDAY · WEEK 04</span><h2>Good work<br />starts small.</h2></div><span className="landing-dash-avatar">S</span></div>
-              <div className="landing-dash-focus">
-                <div className="landing-dash-focus-head"><span className="landing-dash-icon"><Sparkles /></span><span><small>YOUR NEXT STEP</small><strong>Keep the momentum</strong></span><ArrowUpRight /></div>
-                <div className="landing-dash-progress"><span /></div><div className="landing-dash-focus-foot"><span>3 of 5 study sessions</span><b>60%</b></div>
-              </div>
-              <div className="landing-dash-row">
-                <div className="landing-dash-library"><div className="landing-dash-row-title"><BookOpen /><span>Pick up where you left off</span><ChevronRight /></div><span className="landing-dash-course-code">MTH 101 <i>·</i> CALCULUS</span><strong>Limits &amp; continuity</strong><small>Lecture notes · 12 pages</small></div>
-                <div className="landing-dash-week"><span>THIS WEEK</span><div>{week.flatMap((row, ri) => row.map((level, ci) => <i key={`${ri}-${ci}`} data-level={level} />))}</div><small>Little by little.</small></div>
-              </div>
-              <div className="landing-dash-ai"><span><Bot /></span><div><small>BOSS AI</small><strong>Need a hand with a topic?</strong><p>Let’s work through it together.</p></div><ArrowRight /></div>
+          <div className="landing-visual" aria-label="Looping preview of Syllaboss study tools">
+            <div className="phone-stage-glow" aria-hidden="true" />
+            <div className="phone-orbit-label phone-orbit-library"><BookOpen /><span>Course library</span></div>
+            <div className="phone-orbit-label phone-orbit-ai"><Sparkles /><span>Boss AI</span></div>
+            <div className="phone-device" aria-hidden="true">
+              <div className="phone-side-button phone-side-left" /><div className="phone-side-button phone-side-right" />
+              <div className="phone-glass"><div className="phone-screen">
+                <div className="phone-status"><span>9:41</span><span>••• ▮</span></div><div className="phone-island" />
+                <div className="phone-safari"><span>‹</span><span>syllaboss.org</span><span>↻</span></div>
+                <div className="phone-scenes">
+                  <article className="phone-scene" style={{ "--scene": 0 } as React.CSSProperties}><div className="phone-scene-kicker">YOUR STUDY SPACE</div><h3>Find your<br /><em>next step.</em></h3><p>Everything for the way you learn.</p><div className="phone-home-search"><Search /> <span>Search your course</span></div><div className="phone-home-shortcuts"><span><BookOpen /> Library</span><span><Bot /> Boss AI</span></div><div className="phone-mini-card"><span>THIS WEEK</span><b>One good session at a time.</b><div className="phone-mini-bars">{week[0]?.map((n, i) => <i key={i} data-level={n} />)}</div></div></article>
+                  <article className="phone-scene" style={{ "--scene": 1 } as React.CSSProperties}><div className="phone-scene-kicker">STUDY LIBRARY</div><h3>Your course,<br /><em>in reach.</em></h3><div className="phone-course-pill">MTH 101 <span>Calculus</span></div><div className="phone-material-row"><span><BookOpen /></span><div><b>Limits &amp; continuity</b><small>Lecture notes · 12 pages</small></div><ChevronRight /></div><div className="phone-material-row"><span><GraduationCap /></span><div><b>Past questions</b><small>Practice for your next test</small></div><ChevronRight /></div><div className="phone-material-row"><span><LibraryBig /></span><div><b>Course materials</b><small>Picked for your programme</small></div><ChevronRight /></div></article>
+                  <article className="phone-scene" style={{ "--scene": 2 } as React.CSSProperties}><div className="phone-scene-kicker">BOSS AI · STUDY CHAT</div><h3>Let’s work<br />it <em>through.</em></h3><div className="phone-chat-bubble">Can you explain this limit step by step?</div><div className="phone-ai-bubble"><span><Sparkles /></span><p>Let’s start with what happens as x gets close to the value. We’ll take it one step at a time.</p><small>Clear steps · LaTeX ready</small></div><div className="phone-chat-input">Ask a follow-up… <ArrowRight /></div></article>
+                  <article className="phone-scene" style={{ "--scene": 3 } as React.CSSProperties}><div className="phone-scene-kicker">PRACTISE · QUICK CHECK</div><h3>Make it<br /><em>stick.</em></h3><div className="phone-quiz-progress"><span /> <small>QUESTION 2 OF 5</small></div><div className="phone-question">What is the derivative of x²?</div>{["2x", "x", "x²"].map((answer, i) => <div className={`phone-answer ${i === 0 ? "phone-answer-picked" : ""}`} key={answer}><i>{String.fromCharCode(65 + i)}</i>{answer}{i === 0 && <Check />}</div>)}</article>
+                  <article className="phone-scene" style={{ "--scene": 4 } as React.CSSProperties}><div className="phone-scene-kicker">YOUR STUDY RHYTHM</div><h3>Small steps.<br /><em>Real progress.</em></h3><div className="phone-focus-card"><span><Clock3 /></span><div><small>FOCUS SESSION</small><b>25 minutes</b></div><ArrowRight /></div><div className="phone-week-card"><div><b>This week</b><small>A rhythm that fits you</small></div><div className="phone-mini-bars">{week[2]?.map((n, i) => <i key={i} data-level={n} />)}</div><span>3 sessions completed</span></div><div className="phone-peer-card"><UsersRound /><span>Study with your people</span><ChevronRight /></div></article>
+                </div>
+                <div className="phone-home-indicator" />
+              </div></div>
             </div>
-            <div className="landing-float landing-float-study"><span><GraduationCap /></span><div><strong>Your course</strong><small>Always close by</small></div></div>
-            <div className="landing-float landing-float-peers"><span><UsersRound /></span><div><strong>Better together</strong><small>Made for campus life</small></div></div>
+            <div className="phone-loop-caption"><span className="phone-loop-dot" /> A closer look at your study space</div>
           </div>
           <div className="landing-hero-foot"><span>ONE SPACE FOR THE WAY YOU ACTUALLY STUDY</span><span>01 — 04</span></div>
         </section>
